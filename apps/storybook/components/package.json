@@ -9,24 +9,35 @@
     "build": "vite build",
     "serve": "vite preview",
     "test": "vitest",
-    "lint": "oxlint src"
+    "lint": "oxlint src",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@tanstack/solid-router": "^2.0.0-rc.11",
-    "solid-js": "^2.0.1",
-    "tailwindcss": "^4.3.5"
+    "solid-js": "^2.0.1"
   },
   "devDependencies": {
+    "@chromatic-com/storybook": "latest",
     "@solidjs/diagnostics": "^2.0.1",
     "@solidjs/start-devtools": "^1.0.0-next.4",
     "@solidjs/testing-library": "^1.0.0-rc.2",
     "@solidjs/vite-plugin": "^3.0.0",
+    "@storybook/addon-a11y": "^10.6.9",
+    "@storybook/addon-docs": "^10.6.9",
+    "@storybook/addon-vitest": "^10.6.9",
     "@tanstack/router-plugin": "1.169.0",
     "@testing-library/jest-dom": "^7.0.0",
+    "@vitest/browser-playwright": "5.1.0",
+    "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-solid": "~0.20.0",
     "jsdom": "^31.0.0",
     "oxlint": "~1.92.0",
+    "playwright": "latest",
+    "storybook": "^10.6.9",
+    "storybook-solidjs-vite": "latest",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.0"
