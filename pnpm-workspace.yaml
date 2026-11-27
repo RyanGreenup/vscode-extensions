@@ -2,6 +2,7 @@ packages:
   - "apps/*/*"
   - "apps/vscode-extension-template-rs"
   - "apps/extension-pack"
+  - "apps/keybindings"
   - "packages/*"
 
 # Enforces consistent versions and faster installs

@@ -40,75 +40,6 @@
         "category": "Ryan's Extensions"
       }
     ],
-    "keybindings": [
-      {
-        "key": "ctrl+alt+n",
-        "command": "ryans-extensions.openInNeovide",
-        "when": "editorTextFocus"
-      },
-      {
-        "key": "ctrl+h",
-        "command": "workbench.action.navigateLeft",
-        "when": "editorTextFocus && neovim.mode == normal"
-      },
-      {
-        "key": "ctrl+l",
-        "command": "workbench.action.navigateRight",
-        "when": "editorTextFocus && neovim.mode == normal"
-      },
-      {
-        "key": "ctrl+j",
-        "command": "workbench.action.navigateDown",
-        "when": "editorTextFocus && neovim.mode == normal"
-      },
-      {
-        "key": "ctrl+k",
-        "command": "workbench.action.navigateUp",
-        "when": "editorTextFocus && neovim.mode == normal"
-      },
-      {
-        "key": "ctrl+p",
-        "command": "workbench.action.quickOpen"
-      },
-      {
-        "key": "ctrl+shift+p",
-        "command": "workbench.action.showCommands"
-      },
-      {
-        "key": "escape",
-        "command": "hideSuggestWidget",
-        "when": "suggestWidgetVisible"
-      },
-      {
-        "key": "ctrl+grave",
-        "command": "workbench.action.terminal.toggleTerminal"
-      },
-      {
-        "key": "j",
-        "command": "list.focusDown",
-        "when": "listFocus && !inputFocus"
-      },
-      {
-        "key": "k",
-        "command": "list.focusUp",
-        "when": "listFocus && !inputFocus"
-      },
-      {
-        "key": "h",
-        "command": "list.collapse",
-        "when": "listFocus && !inputFocus"
-      },
-      {
-        "key": "l",
-        "command": "list.select",
-        "when": "listFocus && !inputFocus"
-      },
-      {
-        "key": "enter",
-        "command": "list.select",
-        "when": "listFocus && !inputFocus"
-      }
-    ],
     "configurationDefaults": {
       "[css]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -176,7 +107,7 @@
         "editor.defaultFormatter": "esbenp.prettier-vscode"
       },
       "[shellscript]": {
-        "editor.defaultFormatter": "foxundermoon.shell-format"
+        "editor.defaultFormatter": "mads-hartmann.bash-ide-vscode"
       },
       "[terraform-vars]": {
         "editor.defaultFormatter": "hashicorp.terraform",
@@ -438,9 +369,6 @@
       "remote.autoForwardPortsSource": "hybrid",
       "ruff.lineLength": 88,
       "ruff.nativeServer": "on",
-      "ruff.path": [
-        "ruff"
-      ],
       "rust-analyzer.cargo.features": "all",
       "rust-analyzer.check.command": "clippy",
       "rust-analyzer.completion.fullFunctionSignatures.enable": true,
@@ -466,8 +394,6 @@
       },
       "shellcheck.executablePath": "shellcheck",
       "shellcheck.run": "onType",
-      "shellformat.flag": "-i 2 -ci -bn",
-      "shellformat.path": "shfmt",
       "tailwindCSS.emmetCompletions": true,
       "tailwindCSS.experimental.classRegex": [
         [
@@ -516,7 +442,6 @@
       "typescript.tsserver.experimental.enableProjectDiagnostics": false,
       "typescript.updateImportsOnFileMove.enabled": "always",
       "typos.diagnosticSeverity": "Hint",
-      "typos.path": "typos",
       "update.mode": "none",
       "vs-kubernetes": {
         "disable-linters": [
@@ -605,7 +530,9 @@
       "basedpyright.analysis.typeCheckingMode": "standard",
       "basedpyright.analysis.autoImportCompletions": true,
       "basedpyright.analysis.inlayHints.functionReturnTypes": true,
-      "basedpyright.analysis.inlayHints.variableTypes": false
+      "basedpyright.analysis.inlayHints.variableTypes": false,
+      "bashIde.shfmt.caseIndent": true,
+      "bashIde.shfmt.binaryNextLine": true
     }
   },
   "activationEvents": [
@@ -628,7 +555,6 @@
     "drblury.protobuf-vsc",
     "editorconfig.editorconfig",
     "esbenp.prettier-vscode",
-    "foxundermoon.shell-format",
     "github.vscode-github-actions",
     "github.vscode-pull-request-github",
     "golang.go",
@@ -649,6 +575,7 @@
     "pkief.material-icon-theme",
     "redhat.vscode-yaml",
     "rust-lang.rust-analyzer",
+    "ryangreenup.ryans-keybindings",
     "ryangreenup.vscode-extension-template-extension",
     "streetsidesoftware.code-spell-checker",
     "tamasfe.even-better-toml",

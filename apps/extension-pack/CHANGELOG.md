@@ -9,3 +9,4 @@ this file.
 - Carry the full editor setup that used to live in home-manager's
   `vscodium.nix`: Open VSX extensions, settings, keybindings, the Neovim init
   file, and an Open in Neovide command.
+- Move the keybindings into the `ryans-keybindings` workspace extension.

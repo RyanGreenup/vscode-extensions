@@ -23,6 +23,7 @@
     "naumovs.color-highlight": "Unmaintained: no commits since 2024-03; last maintainer reply 2024-06.",
     "mkhl.direnv": "Unmaintained: no commits since 2024-09 and no maintainer replies on issues. Start codium from a direnv shell instead.",
     "ms-azuretools.vscode-docker": "Version 2 is an empty stub that only installs ms-azuretools.vscode-containers, which is already in the pack.",
+    "foxundermoon.shell-format": "Needs an absolute shellformat.path and otherwise downloads shfmt from GitHub at runtime. mads-hartmann.bash-ide-vscode formats with the shfmt on PATH instead.",
     "ms-python.vscode-pylance": "Licensed only for Microsoft's builds of VS Code and refuses to run in VSCodium; basedpyright replaces it. The Marketplace ms-python.python lists it in its extension pack, so fetch-marketplace.mjs must skip it."
   },
   "Vim keys via a real neovim": ["asvetliakov.vscode-neovim"],
@@ -58,7 +59,6 @@
   "Remote": ["jeanp413.open-remote-ssh"],
   "Shell / data / docs": [
     "timonwong.shellcheck",
-    "foxundermoon.shell-format",
     "mads-hartmann.bash-ide-vscode",
     "ms-vscode.makefile-tools",
     "drblury.protobuf-vsc",

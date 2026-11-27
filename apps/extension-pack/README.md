@@ -4,7 +4,8 @@ My editor setup as one extension pack. Installing it installs:
 
 - every VS Code extension in this monorepo,
 - the Open VSX extensions listed in `extensions.json`,
-- my settings, keybindings and the Neovim init file for vscode-neovim.
+- my settings and the Neovim init file for vscode-neovim,
+- my keybindings, through the `apps/keybindings` workspace extension.
 
 ```sh
 just install                  # into codium
@@ -98,10 +99,12 @@ store path.
 
 ## Keybindings and commands
 
-Keybindings live under `contributes.keybindings`. The pack also adds:
+Keybindings live in their own workspace extension, `apps/keybindings`, which the
+pack installs like any other member. See its README for multi-chord keybindings.
+The pack adds:
 
-- **Open in Neovide** (`ryans-extensions.openInNeovide`, `ctrl+alt+n`): opens
-  the current file in Neovide at the cursor.
+- **Open in Neovide** (`ryans-extensions.openInNeovide`): opens the current file
+  in Neovide at the cursor. `apps/keybindings` binds it to `ctrl+alt+n`.
 
 ## Neovim
 

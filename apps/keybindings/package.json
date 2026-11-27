@@ -1,0 +1,123 @@
+{
+  "name": "ryans-keybindings",
+  "displayName": "Ryan's Keybindings",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Ryan's keybindings, including multi-chord ones",
+  "categories": [
+    "Keymaps"
+  ],
+  "license": "MIT",
+  "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
+  "publisher": "ryangreenup",
+  "type": "module",
+  "scripts": {
+    "check-types": "tsgo --skipLibCheck --noEmit",
+    "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@ryangreenup/oxlint-config": "workspace:*",
+    "@ryangreenup/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "contributes": {
+    "keybindings": [
+      {
+        "key": "ctrl+alt+n",
+        "command": "ryans-extensions.openInNeovide",
+        "when": "editorTextFocus"
+      },
+      {
+        "key": "ctrl+alt+g s f",
+        "command": "git.stage"
+      },
+      {
+        "key": "ctrl+alt+g s a",
+        "command": "git.stageAll"
+      },
+      {
+        "key": "ctrl+alt+g c a s",
+        "command": "git.commitAllSigned"
+      },
+      {
+        "key": "ctrl+h",
+        "command": "workbench.action.navigateLeft",
+        "when": "editorTextFocus && neovim.mode == normal"
+      },
+      {
+        "key": "ctrl+l",
+        "command": "workbench.action.navigateRight",
+        "when": "editorTextFocus && neovim.mode == normal"
+      },
+      {
+        "key": "ctrl+j",
+        "command": "workbench.action.navigateDown",
+        "when": "editorTextFocus && neovim.mode == normal"
+      },
+      {
+        "key": "ctrl+k",
+        "command": "workbench.action.navigateUp",
+        "when": "editorTextFocus && neovim.mode == normal"
+      },
+      {
+        "key": "ctrl+p",
+        "command": "workbench.action.quickOpen"
+      },
+      {
+        "key": "ctrl+shift+p",
+        "command": "workbench.action.showCommands"
+      },
+      {
+        "key": "escape",
+        "command": "hideSuggestWidget",
+        "when": "suggestWidgetVisible"
+      },
+      {
+        "key": "ctrl+grave",
+        "command": "workbench.action.terminal.toggleTerminal"
+      },
+      {
+        "key": "j",
+        "command": "list.focusDown",
+        "when": "listFocus && !inputFocus"
+      },
+      {
+        "key": "k",
+        "command": "list.focusUp",
+        "when": "listFocus && !inputFocus"
+      },
+      {
+        "key": "h",
+        "command": "list.collapse",
+        "when": "listFocus && !inputFocus"
+      },
+      {
+        "key": "l",
+        "command": "list.select",
+        "when": "listFocus && !inputFocus"
+      },
+      {
+        "key": "enter",
+        "command": "list.select",
+        "when": "listFocus && !inputFocus"
+      }
+    ]
+  },
+  "engines": {
+    "vscode": "^1.143.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  }
+}
