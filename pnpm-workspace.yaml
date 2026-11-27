@@ -69,6 +69,15 @@ catalog:
   vite: ^8.3.8
   # Schemas for packages/webview-channel protocols.
   zod: ^4.6.7
+  # The design system that apps/ranger/web vendors from the nov-14 component
+  # library. @ark-ui/solid is the Solid 2 build of its v6 branch, installed
+  # from vendor/ until it is on npm (see overrides).
+  "@ark-ui/solid": 6.0.0-next.0
+  "@lucide/solid": 1.78.0
+  "@tailwindcss/vite": ^4.3.3
+  cn: ^0.5.2
+  tailwind-variants: ^4.0.2
+  tailwindcss: ^4.3.3
 catalogs:
   # OpenTUI's Solid compiler and runtime must use the same version.
   tui:
@@ -89,6 +98,21 @@ catalogs:
   tui-lib:
     typescript: ^7.0.2
 
+overrides:
+  "@ark-ui/solid": file:./vendor/ark-ui-solid-6.0.0-next.0-solid2.tgz
+
+# Copied with the tarball from the nov-14 component library. Remove each patch
+# when the release that contains its change is installed.
+patchedDependencies:
+  "@zag-js/solid@2.0.0-next.4": patches/@zag-js__solid@2.0.0-next.4.patch
+  "@zag-js/tree-view@2.0.0-next.4": patches/@zag-js__tree-view@2.0.0-next.4.patch
+  "@zag-js/menu@2.0.0-next.4": patches/@zag-js__menu@2.0.0-next.4.patch
+  "@zag-js/combobox@2.0.0-next.4": patches/@zag-js__combobox@2.0.0-next.4.patch
+  "@zag-js/menubar@2.0.0-next.4": patches/@zag-js__menubar@2.0.0-next.4.patch
+  "@zag-js/field@2.0.0-next.4": patches/@zag-js__field@2.0.0-next.4.patch
+  "@zag-js/fieldset@2.0.0-next.4": patches/@zag-js__fieldset@2.0.0-next.4.patch
+  "@ark-ui/solid": patches/@ark-ui__solid.patch
+
 allowBuilds:
   lefthook: true
   esbuild: true
@@ -101,6 +125,7 @@ minimumReleaseAgeExclude:
   - "@turbo/windows-64@2.11.5"
   - "@turbo/windows-arm64@2.11.5"
   - turbo@2.11.5
+  - "@lucide/solid@1.78.0"
 
 peerDependencyRules:
   allowedVersions:

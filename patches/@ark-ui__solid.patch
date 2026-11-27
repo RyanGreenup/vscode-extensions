@@ -1,0 +1,79 @@
+diff --git a/dist/chunk/7CAUR3V3.jsx b/dist/chunk/7CAUR3V3.jsx
+index c72dd34520648b1c2d17e77319a55b99a9363159..0a85396d8569cf3d69ae76ad1427292afe409608 100644
+--- a/dist/chunk/7CAUR3V3.jsx
++++ b/dist/chunk/7CAUR3V3.jsx
+@@ -58,7 +58,14 @@ var SegmentGroupItem = (props) => {
+   const [itemProps, localProps] = createSplitProps()(props, ["value", "disabled", "invalid"]);
+   const segmentGroup2 = useSegmentGroupContext();
+   const mergedProps = mergeProps2(() => segmentGroup2().getItemProps(itemProps), localProps);
+-  const itemState = createMemo(() => segmentGroup2().getItemState(itemProps));
++  // Patched: `getItemState` returns a new object on every machine event.
++  // Compare the fields, so readers re-run only when one of them changes.
++  const itemState = createMemo(() => segmentGroup2().getItemState(itemProps), {
++    equals: (prev, next) => {
++      for (const key in next) if (prev[key] !== next[key]) return false;
++      return true;
++    }
++  });
+   return <SegmentGroupItemPropsProvider value={itemProps}>
+       <SegmentGroupItemProvider value={itemState}>
+         <ark.label {...mergedProps} state={segmentGroup2().getItemState(itemProps)} />
+diff --git a/dist/chunk/UBZDBOK3.js b/dist/chunk/UBZDBOK3.js
+index 66bb056f24217cd341438996d60902c41937a79a..500fc2f14a80a0c957b21ac600fcf6c75b82cf6c 100644
+--- a/dist/chunk/UBZDBOK3.js
++++ b/dist/chunk/UBZDBOK3.js
+@@ -41,7 +41,14 @@ var SegmentGroupItem = (props) => {
+   const [itemProps, localProps] = createSplitProps()(props, ["value", "disabled", "invalid"]);
+   const segmentGroup2 = useSegmentGroupContext();
+   const mergedProps = mergeProps(() => segmentGroup2().getItemProps(itemProps), localProps);
+-  const itemState = createMemo(() => segmentGroup2().getItemState(itemProps));
++  // Patched: `getItemState` returns a new object on every machine event.
++  // Compare the fields, so readers re-run only when one of them changes.
++  const itemState = createMemo(() => segmentGroup2().getItemState(itemProps), {
++    equals: (prev, next) => {
++      for (const key in next) if (prev[key] !== next[key]) return false;
++      return true;
++    }
++  });
+   return createComponent(SegmentGroupItemPropsProvider, {
+     value: itemProps,
+     get children() {
+diff --git a/dist/chunk/6K6RY77D.jsx b/dist/chunk/6K6RY77D.jsx
+index 0ba4db761dcf1fdb6adaef19a83a8730d49ed396..e4ab978edda0e7def5d923aa63524165ca6a576a 100644
+--- a/dist/chunk/6K6RY77D.jsx
++++ b/dist/chunk/6K6RY77D.jsx
+@@ -1,10 +1,12 @@
+ // src/utils/compose-refs.ts
+-import { onSettled } from "solid-js";
++import { onSettled, untrack } from "solid-js";
+ var isRefFn = (ref) => typeof ref === "function";
+ var setRefs = (refs, node) => {
+   for (const ref of refs) {
+     if (Array.isArray(ref)) setRefs(ref, node);
+-    else if (isRefFn(ref)) ref(node);
++    // A ref callback runs once, outside any tracking scope. It may read a
++    // signal (a presence or machine memo) to find where to put the node.
++    else if (isRefFn(ref)) untrack(() => ref(node));
+   }
+ };
+ function composeRefs(...refs) {
+diff --git a/dist/chunk/H7SWHPJA.js b/dist/chunk/H7SWHPJA.js
+index 4794c9475d0470c39e184fba2b83fdf199257faf..a4921bad842cf671178c6343b5ba45b659711848 100644
+--- a/dist/chunk/H7SWHPJA.js
++++ b/dist/chunk/H7SWHPJA.js
+@@ -1,11 +1,13 @@
+-import { onSettled } from 'solid-js';
++import { onSettled, untrack } from 'solid-js';
+ 
+ // src/utils/compose-refs.ts
+ var isRefFn = (ref) => typeof ref === "function";
+ var setRefs = (refs, node) => {
+   for (const ref of refs) {
+     if (Array.isArray(ref)) setRefs(ref, node);
+-    else if (isRefFn(ref)) ref(node);
++    // A ref callback runs once, outside any tracking scope. It may read a
++    // signal (a presence or machine memo) to find where to put the node.
++    else if (isRefFn(ref)) untrack(() => ref(node));
+   }
+ };
+ function composeRefs(...refs) {

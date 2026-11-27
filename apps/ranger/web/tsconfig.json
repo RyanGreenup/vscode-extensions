@@ -1,0 +1,20 @@
+{
+  "extends": "@ryangreenup/typescript-config/solid-vite-app.json",
+  "compilerOptions": {
+    // Solid 2 moved the DOM runtime out of solid-js.
+    "jsxImportSource": "@solidjs/web",
+    // An app emits no declarations, and a protocol object is only useful
+    // with its inferred type (defineProtocol), which this option forbids.
+    "isolatedDeclarations": false,
+    // The vendored controller uses Array#findLast and a NodeJS timer type.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"],
+    // The vendored design system packages; vite.config.ts has the same
+    // aliases for the bundler.
+    "paths": {
+      "@rs/ranger-modal": ["./vendor/rs/ranger-modal/src/index.ts"],
+      "@rs/ui-*": ["./vendor/rs/ui/*/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

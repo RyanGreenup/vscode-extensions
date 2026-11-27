@@ -30,6 +30,7 @@ local opts = { silent = true }
 map("n", "<leader><space>", vsc("workbench.action.quickOpen"), opts)
 map("n", "<leader>,", vsc("workbench.action.showAllEditorsByMostRecentlyUsed"), opts)
 map("n", "<leader>e", vsc("workbench.view.explorer"), opts)
+map("n", "<leader>-", vsc("ranger.toggle"), opts)
 map("n", "<leader>ff", vsc("workbench.action.quickOpen"), opts)
 map("n", "<leader>fg", vsc("workbench.action.findInFiles"), opts)
 map("n", "<leader>fr", vsc("workbench.action.openRecent"), opts)

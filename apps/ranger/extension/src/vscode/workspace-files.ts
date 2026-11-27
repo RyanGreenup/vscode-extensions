@@ -1,0 +1,209 @@
+// The browser's FileSystemPort over workspace.fs, rooted at the workspace
+// folders. A location is a folder index and the names below it.
+//
+// Listing is the hot path: the page lists a folder for every move onto one,
+// to fill the preview. workspace.fs answers through the extension host's
+// RPC, one call per entry, which costs tens of milliseconds per folder. On a
+// local disk (the `file` scheme) the listing reads with node:fs instead,
+// which takes well under a millisecond for a small folder. Changes always go
+// through workspace.fs, so other extensions and the trash see them.
+
+import type { Stats } from "node:fs";
+import type { Uri } from "vscode";
+
+import { readdir, stat as statPath } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  FileSystemError,
+  FileType,
+  Uri as UriClass,
+  window,
+  workspace,
+} from "vscode";
+
+import type {
+  FileEntry,
+  FileStat,
+  FileSystemPort,
+} from "../core/file-browser.js";
+import type { FileLocation } from "../core/file-ids.js";
+
+import { parseId } from "../core/file-ids.js";
+
+const toStat = (stat: {
+  readonly mtime: number;
+  readonly size: number;
+  readonly type: FileType;
+}): FileStat =>
+  // The type is a bit mask: a link to a folder is Directory | SymbolicLink.
+  // oxlint-disable-next-line no-bitwise, sonarjs/bitwise-operators -- see above
+  (stat.type & FileType.Directory) === 0
+    ? { kind: "file", mtime: stat.mtime, size: stat.size }
+    : { kind: "folder", mtime: stat.mtime, size: 0 };
+
+/**
+ * The URI of a location in the open workspace.
+ *
+ * @param location - The location.
+ * @returns Its URI.
+ * @throws {Error} When its workspace folder is no longer open.
+ */
+const locationUri = (location: FileLocation): Uri => {
+  const folder = workspace.workspaceFolders?.[location.root];
+  if (folder === undefined) {
+    throw new Error("That workspace folder is no longer open");
+  }
+  return UriClass.joinPath(folder.uri, ...location.path);
+};
+
+const exists = async (uri: Uri): Promise<boolean> => {
+  try {
+    await workspace.fs.stat(uri);
+    return true;
+  } catch (error: unknown) {
+    if (error instanceof FileSystemError && error.code === "FileNotFound") {
+      return false;
+    }
+    throw error;
+  }
+};
+
+const requireFree = async (uri: Uri): Promise<void> => {
+  if (await exists(uri)) {
+    throw new Error(`${uri.path.split("/").at(-1) ?? ""} already exists`);
+  }
+};
+
+const tryStat = async (path: string): Promise<Stats | undefined> => {
+  try {
+    return await statPath(path);
+  } catch {
+    return undefined;
+  }
+};
+
+// Stat one entry of a local listing; follows links, as workspace.fs does.
+// A broken link is listed as an empty file.
+const statLocal = async (
+  folder: string,
+  name: string,
+  isFolder: boolean,
+): Promise<FileEntry> => {
+  const found = await tryStat(join(folder, name));
+  if (found === undefined) {
+    return { kind: isFolder ? "folder" : "file", mtime: 0, name, size: 0 };
+  }
+  return found.isDirectory()
+    ? { kind: "folder", mtime: found.mtimeMs, name, size: 0 }
+    : { kind: "file", mtime: found.mtimeMs, name, size: found.size };
+};
+
+// List a folder on the local disk.
+const listLocal = async (folder: string): Promise<FileEntry[]> => {
+  const entries = await readdir(folder, { withFileTypes: true });
+  return Promise.all(
+    entries.map((entry) => statLocal(folder, entry.name, entry.isDirectory())),
+  );
+};
+
+// Stat one entry of a listing. A broken link cannot be stat'ed; it is listed
+// as an empty file.
+const statEntry = async (
+  folder: Uri,
+  name: string,
+  type: FileType,
+): Promise<FileEntry> => {
+  try {
+    return {
+      name,
+      ...toStat(await workspace.fs.stat(UriClass.joinPath(folder, name))),
+    };
+  } catch {
+    return { name, ...toStat({ mtime: 0, size: 0, type }) };
+  }
+};
+
+// List a folder of any file system, through workspace.fs.
+const listRemote = async (uri: Uri): Promise<FileEntry[]> => {
+  const entries = await workspace.fs.readDirectory(uri);
+  return Promise.all(entries.map(([name, type]) => statEntry(uri, name, type)));
+};
+
+const PERMANENT = "Delete Permanently";
+
+/**
+ * Ask whether to delete for good what the trash would not take. VS Code's
+ * explorer asks the same, for example on a file system with no trash.
+ *
+ * @param name - The name of the item.
+ * @returns True when the user chose to delete it permanently.
+ */
+const confirmPermanentDelete = async (name: string): Promise<boolean> => {
+  const choice = await window.showWarningMessage(
+    `Could not move ${name} to the trash. Delete it permanently?`,
+    { detail: "This cannot be undone.", modal: true },
+    PERMANENT,
+  );
+  return choice === PERMANENT;
+};
+
+// Delete to the trash; where that fails, delete for good if the user agrees.
+const removeUri = async (uri: Uri): Promise<void> => {
+  try {
+    await workspace.fs.delete(uri, { recursive: true, useTrash: true });
+    return;
+  } catch (error: unknown) {
+    const name = uri.path.split("/").at(-1) ?? "";
+    if (!(await confirmPermanentDelete(name))) {
+      throw error;
+    }
+  }
+  await workspace.fs.delete(uri, { recursive: true, useTrash: false });
+};
+
+/**
+ * Make the file system port for the open workspace.
+ *
+ * @returns The port.
+ */
+const createWorkspaceFiles = (): FileSystemPort => ({
+  copy: async (from, to) => {
+    await workspace.fs.copy(locationUri(from), locationUri(to), {
+      overwrite: false,
+    });
+  },
+  createFile: async (location) => {
+    const uri = locationUri(location);
+    await requireFree(uri);
+    await workspace.fs.writeFile(uri, new Uint8Array());
+    return toStat(await workspace.fs.stat(uri));
+  },
+  createFolder: async (location) => {
+    const uri = locationUri(location);
+    await requireFree(uri);
+    await workspace.fs.createDirectory(uri);
+  },
+  list: (folder) => {
+    const uri = locationUri(folder);
+    return uri.scheme === "file" ? listLocal(uri.fsPath) : listRemote(uri);
+  },
+  remove: async (location) => {
+    await removeUri(locationUri(location));
+  },
+  rename: async (from, to) => {
+    await workspace.fs.rename(locationUri(from), locationUri(to), {
+      overwrite: false,
+    });
+  },
+  roots: () => (workspace.workspaceFolders ?? []).map((folder) => folder.name),
+});
+
+/**
+ * The URI of the file or folder that a page id names.
+ *
+ * @param id - The id.
+ * @returns Its URI.
+ */
+const idUri = (id: string): Uri => locationUri(parseId(id));
+
+export { createWorkspaceFiles, idUri, locationUri };

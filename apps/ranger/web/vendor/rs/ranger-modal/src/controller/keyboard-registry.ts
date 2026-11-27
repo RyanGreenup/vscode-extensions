@@ -1,0 +1,240 @@
+import type { VaultNode } from "../types";
+import type { BuiltinAction } from "./keymap";
+import type { KeyboardContext, MutationCapabilities } from "./types";
+
+import { isFolder } from "../types";
+import { detach, getCreateKind } from "./helpers";
+
+type NavigationAction = (ctx: KeyboardContext, ev: KeyboardEvent) => void;
+
+/** One entry of the builtin action registry. */
+interface KeyboardActionEntry {
+  execute: NavigationAction;
+  preventDefault?: boolean;
+  /* Feature detection (SPEC A.0.1): a mutation key whose source method is
+   * absent is inert, and the event falls through untouched. */
+  can?: (can: MutationCapabilities) => boolean;
+}
+
+/**
+ * Moves focus back to the parent column.
+ * @param ctx The keyboard context.
+ */
+function navigateToParent(ctx: KeyboardContext): void {
+  ctx.store.ascend();
+}
+
+/**
+ * Puts the keyboard focus in the filter input.
+ * @param ctx The keyboard context.
+ */
+function focusFilterAction(ctx: KeyboardContext): void {
+  ctx.sig.filterRef.current?.focus();
+}
+
+/**
+ * `l` / ArrowRight: folders descend; an empty folder shows the empty
+ * state (SPEC item 4); notes do nothing.
+ * @param ctx The keyboard context.
+ * @param ev The keydown event.
+ */
+function descendAction(ctx: KeyboardContext, ev: KeyboardEvent): void {
+  const sel = ctx.der.selectedNode();
+  if (sel === undefined) {
+    return;
+  }
+  if (isFolder(sel)) {
+    ctx.store.descend(sel.id);
+  }
+  ev.preventDefault();
+}
+
+/**
+ * `open` (Enter): folders descend like `descend`; notes open through the
+ * consumer callback and close the modal.
+ * @param ctx The keyboard context.
+ * @param ev The keydown event.
+ */
+function openAction(ctx: KeyboardContext, ev: KeyboardEvent): void {
+  const sel = ctx.der.selectedNode();
+  if (sel === undefined) {
+    return;
+  }
+  if (isFolder(sel)) {
+    ctx.store.descend(sel.id);
+  } else {
+    ctx.onOpenNote?.(sel);
+    ctx.onClose();
+  }
+  ev.preventDefault();
+}
+
+const getSelectedActionNode = (ctx: KeyboardContext): VaultNode | undefined =>
+  ctx.der.selectedNode();
+
+function toggleMark(id: string, sig: KeyboardContext["sig"]): void {
+  sig.setMarked((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    return next;
+  });
+}
+
+/**
+ * Toggles the mark of the focused item.
+ * @param ctx The keyboard context.
+ */
+function markSelectedForAction(ctx: KeyboardContext): void {
+  const sel = getSelectedActionNode(ctx);
+  if (sel !== undefined) {
+    toggleMark(sel.id, ctx.sig);
+  }
+}
+
+/**
+ * Opens the rename input on the focused item.
+ * @param ctx The keyboard context.
+ */
+function renameSelectedForAction(ctx: KeyboardContext): void {
+  const sel = getSelectedActionNode(ctx);
+  if (sel !== undefined) {
+    ctx.sig.setRenameId(sel.id);
+  }
+}
+
+/**
+ * Asks to confirm the delete of the focused item.
+ * @param ctx The keyboard context.
+ */
+function deleteSelectedForAction(ctx: KeyboardContext): void {
+  const sel = getSelectedActionNode(ctx);
+  if (sel !== undefined) {
+    ctx.sig.setConfirmDeleteId(sel.id);
+  }
+}
+
+const beginCreateAction: NavigationAction = (ctx) => {
+  ctx.sig.setCreating({ kind: getCreateKind(false) });
+};
+
+const beginCreateFolderAction: NavigationAction = (ctx) => {
+  ctx.sig.setCreating({ kind: "folder" });
+};
+
+/**
+ * Builtin action registry (SPEC item 24): one entry per BuiltinAction;
+ * which key triggers which entry is decided by the resolved keymap on the
+ * keyboard context, never by literals here. `jumpFirst` doubles as the gg
+ * chord prefix and is intercepted by the dispatcher before this table.
+ */
+const ACTIONS: Record<BuiltinAction, KeyboardActionEntry> = {
+  moveNext: {
+    execute: (ctx) => {
+      ctx.focus.focusNext();
+    },
+    preventDefault: true,
+  },
+  movePrev: {
+    execute: (ctx) => {
+      ctx.focus.focusPrev();
+    },
+    preventDefault: true,
+  },
+  ascend: {
+    execute: navigateToParent,
+    preventDefault: true,
+  },
+  descend: { execute: descendAction },
+  open: { execute: openAction },
+  jumpFirst: {
+    execute: (ctx) => {
+      ctx.focus.focusFirst();
+    },
+    preventDefault: true,
+  },
+  jumpLast: {
+    execute: (ctx) => {
+      ctx.focus.focusLast();
+    },
+    preventDefault: true,
+  },
+  filter: {
+    execute: focusFilterAction,
+    preventDefault: true,
+  },
+  sort: {
+    execute: (ctx) => {
+      ctx.cycleSortKey();
+    },
+    preventDefault: true,
+  },
+  mark: {
+    execute: markSelectedForAction,
+    preventDefault: true,
+  },
+  rename: {
+    execute: renameSelectedForAction,
+    preventDefault: true,
+    can: (can) => can.rename,
+  },
+  delete: {
+    execute: deleteSelectedForAction,
+    preventDefault: true,
+    can: (can) => can.remove,
+  },
+  createNote: {
+    execute: beginCreateAction,
+    preventDefault: true,
+    can: (can) => can.createNote,
+  },
+  createFolder: {
+    execute: beginCreateFolderAction,
+    preventDefault: true,
+    can: (can) => can.createFolder,
+  },
+  cut: {
+    execute: (ctx) => {
+      ctx.cut();
+    },
+    preventDefault: true,
+    can: (can) => can.move,
+  },
+  paste: {
+    execute: (ctx) => {
+      detach(ctx.paste());
+    },
+    preventDefault: true,
+    can: (can) => can.move,
+  },
+  newTab: {
+    execute: (ctx) => {
+      ctx.tabs?.newTab();
+    },
+    preventDefault: true,
+  },
+  prevTab: {
+    execute: (ctx) => {
+      ctx.tabs?.prevTab();
+    },
+    preventDefault: true,
+  },
+  nextTab: {
+    execute: (ctx) => {
+      ctx.tabs?.nextTab();
+    },
+    preventDefault: true,
+  },
+  closeTab: {
+    execute: (ctx) => {
+      ctx.tabs?.closeTab();
+    },
+    preventDefault: true,
+  },
+};
+
+export { ACTIONS };
+export type { KeyboardActionEntry };

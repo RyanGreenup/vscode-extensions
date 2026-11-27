@@ -1,0 +1,48 @@
+{
+  "name": "@ryangreenup/ranger-web",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The SolidJS ranger-style file browser that the ranger extension shows in its webview",
+  "license": "MIT",
+  "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
+  "type": "module",
+  "exports": {
+    "./protocol": "./src/protocol.ts"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "check-types": "tsgo --skipLibCheck --noEmit",
+    "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ark-ui/solid": "catalog:",
+    "@lucide/solid": "catalog:",
+    "@ryangreenup/webview-channel": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "cn": "catalog:",
+    "solid-js": "catalog:",
+    "tailwind-variants": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@ryangreenup/oxlint-config": "workspace:*",
+    "@ryangreenup/typescript-config": "workspace:*",
+    "@solidjs/testing-library": "catalog:",
+    "@solidjs/vite-plugin": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@typescript/native-preview": "catalog:",
+    "jsdom": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

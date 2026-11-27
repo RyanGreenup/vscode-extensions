@@ -1,0 +1,41 @@
+# Throwaway editor profile, so the dev window never touches your real settings or extensions.
+profile := justfile_directory() / ".codium-dev"
+
+# The extension's package name, for turbo's --filter.
+package := "ranger"
+
+# List the recipes.
+default:
+    @just --list
+
+# Install dependencies.
+install:
+    pnpm install
+
+# Bundle the extension into dist/. Turbo builds the web page first.
+build: install
+    pnpm exec turbo run build --filter={{ package }}
+
+# Type check and lint the extension and the page.
+check: install
+    pnpm exec turbo run check-types lint --filter={{ package }} --filter=@ryangreenup/ranger-web
+
+# Rebuild the extension on every change. Run "Developer: Reload Window" in codium to pick up a rebuild.
+watch: build
+    pnpm run dev
+
+# Run the unit tests of the extension and the page.
+test: install
+    pnpm exec turbo run test --filter={{ package }} --filter=@ryangreenup/ranger-web
+
+# Open codium with this extension loaded. Extra arguments go to codium, e.g. `just run ~/some/folder`.
+run *args: build
+    codium --new-window \
+        --user-data-dir "{{ profile }}/data" \
+        --extensions-dir "{{ profile }}/extensions" \
+        --extensionDevelopmentPath "{{ justfile_directory() }}" \
+        {{ args }}
+
+# Delete the throwaway editor profile.
+clean-profile:
+    rm -rf "{{ profile }}"

@@ -1,0 +1,10 @@
+{
+  "extends": "@ryangreenup/typescript-config/node-app.json",
+  "compilerOptions": {
+    // The end-to-end tests run under mocha inside the extension host.
+    "types": ["node", "mocha"],
+    // The extension host's Node has the ES2023 array methods.
+    "lib": ["ES2023"]
+  },
+  "include": ["src", "tests"]
+}

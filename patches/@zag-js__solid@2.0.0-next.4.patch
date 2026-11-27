@@ -1,0 +1,177 @@
+diff --git a/dist/machine.js b/dist/machine.js
+index 1b06c22de96d1d5e7752514c933667413152e128..51260bb77f3af6a0a00d83ce6585f9a5660969a5 100644
+--- a/dist/machine.js
++++ b/dist/machine.js
+@@ -291,7 +291,7 @@ function useMachine(machine, userProps = {}) {
+ }
+ function flush(fn) {
+ 	fn();
+-	(0, solid_js.flush)();
++	if (!require_track.isTracking()) (0, solid_js.flush)();
+ }
+ function access(value) {
+ 	return (0, _zag_js_utils.isFunction)(value) ? value() : value;
+diff --git a/dist/machine.mjs b/dist/machine.mjs
+index fe59837bb0cf8b45ca30434e8b43eb7424e93e2c..937a50c0464e8380c03f82cf9c59493dc0cdd1c1 100644
+--- a/dist/machine.mjs
++++ b/dist/machine.mjs
+@@ -1,6 +1,6 @@
+ import { createBindable } from "./bindable.mjs";
+ import { createRefs } from "./refs.mjs";
+-import { createEffectSync, createTrack } from "./track.mjs";
++import { createEffectSync, createTrack, isTracking } from "./track.mjs";
+ import { compact, ensure, isEqual, isFunction, isString, noop, toArray, warn } from "@zag-js/utils";
+ import { createMemo, flush as flush$1, merge, onCleanup, onSettled, untrack } from "solid-js";
+ import { INIT_STATE, MachineStatus, createReplaceTracker, createScope, findTransition, getExitEnterStates, hasTag, isWatchEffect, matchesState, resolveStateValue, watchEffect } from "@zag-js/core";
+@@ -287,7 +287,7 @@ function useMachine(machine, userProps = {}) {
+ }
+ function flush(fn) {
+ 	fn();
+-	flush$1();
++	if (!isTracking()) flush$1();
+ }
+ function access(value) {
+ 	return isFunction(value) ? value() : value;
+diff --git a/dist/merge-props.js b/dist/merge-props.js
+index 14b1b20e553d666649b22564e4b38fc9eb2f4702..347478cb5047576de3ba5d031d5718a822067316 100644
+--- a/dist/merge-props.js
++++ b/dist/merge-props.js
+@@ -30,7 +30,21 @@ const keyTraps = {
+ 	set: () => true,
+ 	deleteProperty: () => true
+ };
++// Patched: the traps of `mergeProps` read a source once for each key, and a
++// function source builds a whole props object on each read. Under an owner,
++// keep each function source in a memo, so one pass over the keys builds the
++// object once. The memo compares the fields: a part whose props did not
++// change does not notify its readers.
++const sameProps = (prev, next) => {
++	if (prev === next) return true;
++	if (!prev || !next) return false;
++	const keys = Object.keys(next);
++	if (keys.length !== Object.keys(prev).length) return false;
++	for (const key of keys) if (prev[key] !== next[key]) return false;
++	return true;
++};
+ function mergeProps(...sources) {
++	if ((0, solid_js.getOwner)()) sources = sources.map((source) => typeof source === "function" ? (0, solid_js.createMemo)(source, { equals: sameProps }) : source);
+ 	return new Proxy({
+ 		get(key) {
+ 			if (typeof key !== "string") return void 0;
+@@ -46,7 +60,8 @@ function mergeProps(...sources) {
+ 		},
+ 		has(key) {
+ 			if (typeof key !== "string") return false;
+-			return sources.some((source) => Object.prototype.hasOwnProperty.call(resolve(source), key));
++			for (let i = sources.length - 1; i >= 0; i--) if (Object.prototype.hasOwnProperty.call(resolve(sources[i]), key)) return true;
++			return false;
+ 		},
+ 		keys() {
+ 			const keys = /* @__PURE__ */ new Set();
+diff --git a/dist/merge-props.mjs b/dist/merge-props.mjs
+index c4b4ac1a4f757d6d23d18e4380475ce1c1a5397c..36aef8413c270c4d16277ff632d546861a9b3b58 100644
+--- a/dist/merge-props.mjs
++++ b/dist/merge-props.mjs
+@@ -1,4 +1,4 @@
+-import { $PROXY } from "solid-js";
++import { $PROXY, createMemo, getOwner } from "solid-js";
+ import { mergeProps as mergeProps$1 } from "@zag-js/core";
+ // src/merge-props.ts
+ const resolve = (source) => (typeof source === "function" ? source() : source) || {};
+@@ -26,7 +26,21 @@ const keyTraps = {
+ 	set: () => true,
+ 	deleteProperty: () => true
+ };
++// Patched: the traps of `mergeProps` read a source once for each key, and a
++// function source builds a whole props object on each read. Under an owner,
++// keep each function source in a memo, so one pass over the keys builds the
++// object once. The memo compares the fields: a part whose props did not
++// change does not notify its readers.
++const sameProps = (prev, next) => {
++	if (prev === next) return true;
++	if (!prev || !next) return false;
++	const keys = Object.keys(next);
++	if (keys.length !== Object.keys(prev).length) return false;
++	for (const key of keys) if (prev[key] !== next[key]) return false;
++	return true;
++};
+ function mergeProps(...sources) {
++	if (getOwner()) sources = sources.map((source) => typeof source === "function" ? createMemo(source, { equals: sameProps }) : source);
+ 	return new Proxy({
+ 		get(key) {
+ 			if (typeof key !== "string") return void 0;
+@@ -42,7 +56,8 @@ function mergeProps(...sources) {
+ 		},
+ 		has(key) {
+ 			if (typeof key !== "string") return false;
+-			return sources.some((source) => Object.prototype.hasOwnProperty.call(resolve(source), key));
++			for (let i = sources.length - 1; i >= 0; i--) if (Object.prototype.hasOwnProperty.call(resolve(sources[i]), key)) return true;
++			return false;
+ 		},
+ 		keys() {
+ 			const keys = /* @__PURE__ */ new Set();
+diff --git a/dist/track.js b/dist/track.js
+index d732090494b6f313f7010d69719363c3af2ba9da..aef60eb91247e136a6183056950540e118474846 100644
+--- a/dist/track.js
++++ b/dist/track.js
+@@ -9,12 +9,21 @@ function access(v) {
+ 	if ((0, _zag_js_utils.isFunction)(v)) return v();
+ 	return v;
+ }
++// Solid ignores flush() inside an effect callback and warns. The machine's
++// flush helper reads this to skip the call there.
++let trackDepth = 0;
++const isTracking = () => trackDepth > 0;
+ const createTrack = (deps, effect) => {
+ 	let prevDeps = (0, solid_js.untrack)(() => deps.map((d) => access(d)));
+ 	(0, solid_js.createEffect)(() => deps.map((d) => access(d)), (next) => {
+ 		if (next.some((dep, i) => !(0, _zag_js_utils.isEqual)(prevDeps[i], dep))) {
+ 			prevDeps = next;
+-			(0, solid_js.untrack)(effect);
++			trackDepth++;
++			try {
++				(0, solid_js.untrack)(effect);
++			} finally {
++				trackDepth--;
++			}
+ 		}
+ 	});
+ };
+@@ -29,3 +38,4 @@ const createEffectSync = (read, apply) => {
+ };
+ exports.createEffectSync = createEffectSync;
+ exports.createTrack = createTrack;
++exports.isTracking = isTracking;
+diff --git a/dist/track.mjs b/dist/track.mjs
+index b88f4e1f682e7595025175da89b739e0a05c3407..c40ea8fdda2d51213bd024e14d08a0db3b2e98ae 100644
+--- a/dist/track.mjs
++++ b/dist/track.mjs
+@@ -5,12 +5,21 @@ function access(v) {
+ 	if (isFunction(v)) return v();
+ 	return v;
+ }
++// Solid ignores flush() inside an effect callback and warns. The machine's
++// flush helper reads this to skip the call there.
++let trackDepth = 0;
++const isTracking = () => trackDepth > 0;
+ const createTrack = (deps, effect) => {
+ 	let prevDeps = untrack(() => deps.map((d) => access(d)));
+ 	createEffect(() => deps.map((d) => access(d)), (next) => {
+ 		if (next.some((dep, i) => !isEqual(prevDeps[i], dep))) {
+ 			prevDeps = next;
+-			untrack(effect);
++			trackDepth++;
++			try {
++				untrack(effect);
++			} finally {
++				trackDepth--;
++			}
+ 		}
+ 	});
+ };
+@@ -23,4 +32,4 @@ const createEffectSync = (read, apply) => {
+ 	}, (value) => apply(value));
+ 	return () => setVersion((n) => n + 1);
+ };
+-export { createEffectSync, createTrack };
++export { createEffectSync, createTrack, isTracking };
