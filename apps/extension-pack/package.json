@@ -137,7 +137,13 @@
         },
         "editor.tabSize": 2
       },
+      "basedpyright.analysis.autoImportCompletions": true,
+      "basedpyright.analysis.inlayHints.functionReturnTypes": true,
+      "basedpyright.analysis.inlayHints.variableTypes": false,
+      "basedpyright.analysis.typeCheckingMode": "standard",
       "bashIde.explainshellEndpoint": "",
+      "bashIde.shfmt.binaryNextLine": true,
+      "bashIde.shfmt.caseIndent": true,
       "better-comments.tags": [
         {
           "bold": true,
@@ -206,6 +212,7 @@
         "other": true,
         "strings": true
       },
+      "editor.renderLineHighlight": "none",
       "editor.renderWhitespace": "trailing",
       "editor.rulers": [
         80,
@@ -392,6 +399,7 @@
         "**/result": true,
         "**/target": true
       },
+      "search.smartCase": true,
       "shellcheck.executablePath": "shellcheck",
       "shellcheck.run": "onType",
       "tailwindCSS.emmetCompletions": true,
@@ -526,13 +534,7 @@
           "**/templates/*.yaml"
         ]
       },
-      "yaml.validate": true,
-      "basedpyright.analysis.typeCheckingMode": "standard",
-      "basedpyright.analysis.autoImportCompletions": true,
-      "basedpyright.analysis.inlayHints.functionReturnTypes": true,
-      "basedpyright.analysis.inlayHints.variableTypes": false,
-      "bashIde.shfmt.caseIndent": true,
-      "bashIde.shfmt.binaryNextLine": true
+      "yaml.validate": true
     }
   },
   "activationEvents": [

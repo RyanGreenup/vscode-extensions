@@ -21,6 +21,21 @@ into the file.
 | `ctrl+alt+g s a`   | `git.stageAll`        | git, stage, all          |
 | `ctrl+alt+g c a s` | `git.commitAllSigned` | git, commit, all, signed |
 
+## LazyVim keys outside Neovim
+
+vscode-neovim only sees keys typed in an editor. These bindings give the same
+feel elsewhere, matching LazyVim:
+
+| Keys              | Command                 | Where                         |
+| ----------------- | ----------------------- | ----------------------------- |
+| `alt+j` / `alt+k` | Move the line down / up | Editor, normal or insert mode |
+| `a` / `shift+a`   | New file / new folder   | Explorer                      |
+| `r`               | Rename                  | Explorer                      |
+| `d`               | Move to trash           | Explorer                      |
+| `y` / `p`         | Copy / paste file       | Explorer                      |
+
+In visual mode, `J` and `K` in the Neovim init file move the selection.
+
 ## Order matters
 
 For the chords pressed so far, VS Code runs the last binding in the list whose

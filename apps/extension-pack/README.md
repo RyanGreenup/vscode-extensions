@@ -113,6 +113,14 @@ The pack adds:
 at startup. The path holds the pack version, so it is rewritten after an
 upgrade, and vscode-neovim restarts.
 
+Its keys mirror LazyVim and my `~/.config/nvim` keymaps, mapped to the matching
+VS Code commands: for example `Space Space` finds a file, `Space b d` closes the
+editor and `Space w v` splits it. vscode-neovim maps `gc` and `gcc` to VS Code
+comments itself.
+
+No mapping may be the start of a longer one in the same mode, or Neovim waits
+`timeoutlen` before running it. `tests/keymaps.test.ts` fails when one is.
+
 ## Not on Open VSX
 
 Microsoft's Pylance, Remote - SSH, Dev Containers and Live Share are not on Open
