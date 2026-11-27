@@ -1,6 +1,7 @@
 packages:
   - "apps/*/*"
   - "apps/vscode-extension-template-rs"
+  - "apps/extension-pack"
   - "packages/*"
 
 # Enforces consistent versions and faster installs

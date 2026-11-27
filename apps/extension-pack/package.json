@@ -1,0 +1,25 @@
+{
+  "name": "ryans-extensions",
+  "displayName": "Ryan's Extensions",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Extension pack that installs every VS Code extension in this workspace",
+  "categories": [
+    "Extension Packs"
+  ],
+  "license": "MIT",
+  "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
+  "publisher": "ryangreenup",
+  "type": "module",
+  "scripts": {
+    "format": "node scripts/sync-extension-pack.mjs",
+    "lint": "node scripts/sync-extension-pack.mjs --check",
+    "fix": "node scripts/sync-extension-pack.mjs"
+  },
+  "extensionPack": [
+    "ryangreenup.vscode-extension-template-extension"
+  ],
+  "engines": {
+    "vscode": "^1.143.0"
+  }
+}

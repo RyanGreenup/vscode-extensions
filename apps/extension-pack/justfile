@@ -1,0 +1,57 @@
+# Throwaway editor profile, so the dev window never touches your real settings or extensions.
+profile := justfile_directory() / ".codium-dev"
+
+# List the recipes.
+default:
+    @just --list
+
+# Write the extensionPack list from the workspace.
+sync:
+    node scripts/sync-extension-pack.mjs
+
+# Fail if the extensionPack list is stale.
+check:
+    node scripts/sync-extension-pack.mjs --check
+
+# Build every member extension and open codium with all of them loaded from source.
+run *args: check
+    pnpm exec turbo run build $(node scripts/sync-extension-pack.mjs --names | sed 's|^|--filter=|')
+    codium --new-window \
+        --user-data-dir "{{ profile }}/data" \
+        --extensions-dir "{{ profile }}/extensions" \
+        $(node scripts/sync-extension-pack.mjs --paths | sed 's|^|--extensionDevelopmentPath=|') \
+        {{ args }}
+
+# Package the pack as a .vsix.
+package: check
+    pnpm dlx @vscode/vsce package --no-dependencies --allow-missing-repository --skip-license
+
+# Package the extensions and the pack, then install them into your editor.
+# Members go in first, because they are not on Open VSX for the pack to fetch.
+# Use another editor CLI with e.g. `just install code`.
+install editor="codium": check
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out="{{ justfile_directory() }}/dist-vsix"
+    rm -rf "$out" && mkdir -p "$out"
+    pnpm exec turbo run build $(node scripts/sync-extension-pack.mjs --names | sed 's|^|--filter=|')
+    vsce=(pnpm dlx @vscode/vsce package --no-dependencies --allow-missing-repository --skip-license)
+    for dir in $(node scripts/sync-extension-pack.mjs --paths); do
+        # vsce cannot parse pnpm "catalog:" and "workspace:" specs, so package a
+        # copy without dependency fields. Members bundle their code into dist/.
+        stage=$(mktemp -d)
+        trap 'rm -rf "$stage"' EXIT
+        tar -C "$dir" --exclude=node_modules -cf - . | tar -C "$stage" -xf -
+        jq 'del(.dependencies, .devDependencies)' "$dir/package.json" > "$stage/package.json"
+        name=$(jq -r .name "$dir/package.json")
+        (cd "$stage" && "${vsce[@]}" -o "$out/$name.vsix")
+        rm -rf "$stage"
+        {{ editor }} --install-extension "$out/$name.vsix" --force
+    done
+    "${vsce[@]}" -o "$out/pack.vsix"
+    {{ editor }} --install-extension "$out/pack.vsix" --force
+    echo "Installed. Reload open {{ editor }} windows to pick up the changes."
+
+# Delete the throwaway editor profile.
+clean-profile:
+    rm -rf "{{ profile }}"
