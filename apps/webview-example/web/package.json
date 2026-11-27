@@ -19,8 +19,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ryangreenup/webview-channel": "workspace:*",
     "@solidjs/web": "catalog:",
-    "solid-js": "catalog:"
+    "solid-js": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@ryangreenup/oxlint-config": "workspace:*",

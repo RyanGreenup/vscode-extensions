@@ -326,6 +326,9 @@ catalogs:
     vitest:
       specifier: ^5.0.4
       version: 5.1.2
+    zod:
+      specifier: ^4.6.7
+      version: 4.6.7
 
 importers:
 
@@ -635,6 +638,10 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   apps/webview-example/extension:
+    dependencies:
+      '@ryangreenup/webview-channel':
+        specifier: workspace:*
+        version: link:../../../packages/webview-channel
     devDependencies:
       '@ryangreenup/oxlint-config':
         specifier: workspace:*
@@ -675,12 +682,18 @@ importers:
 
   apps/webview-example/web:
     dependencies:
+      '@ryangreenup/webview-channel':
+        specifier: workspace:*
+        version: link:../../../packages/webview-channel
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
       solid-js:
         specifier: 'catalog:'
         version: 2.0.4
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@ryangreenup/oxlint-config':
         specifier: workspace:*
@@ -877,6 +890,45 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
+
+  packages/webview-channel:
+    devDependencies:
+      '@ryangreenup/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@ryangreenup/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript_config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@typescript/native-preview':
+        specifier: 'catalog:'
+        version: 7.0.0-dev.20260707.2
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.72.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.95.0(oxlint-tsgolint@7.0.2008)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.0.2008
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.1(@typescript/native-preview@7.0.0-dev.20260707.2)(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.21.2)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
 packages:
 

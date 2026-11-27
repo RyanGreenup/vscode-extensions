@@ -1,8 +1,16 @@
-// The page's view of the extension. Inside a webview this wraps the API from
-// acquireVsCodeApi(); under `vite dev` or in tests there is no extension, so a
-// stand-in keeps the state in memory and drops the messages.
+// The page's view of the extension: the typed channel, plus the webview state
+// that VS Code keeps across reloads. Under `vite dev` or in tests there is no
+// extension, so a stand-in keeps the state in memory.
 
-import type { FromWebview } from "./protocol";
+import type { Transport, WebviewChannel } from "@ryangreenup/webview-channel";
+
+import {
+  createTransportPair,
+  createWebviewChannel,
+  vsCodeApiTransport,
+} from "@ryangreenup/webview-channel";
+
+import { counterProtocol } from "./protocol";
 
 /** The API that VS Code gives every webview. */
 interface VsCodeApi {
@@ -19,8 +27,8 @@ declare global {
 
 /** What the page needs from the webview. */
 interface Host {
+  readonly channel: WebviewChannel<typeof counterProtocol>;
   readonly getState: () => unknown;
-  readonly send: (message: FromWebview) => void;
   readonly setState: (state: unknown) => void;
 }
 
@@ -28,15 +36,18 @@ interface Host {
  * Make a host that has no extension behind it.
  *
  * @param initial - The state that getState returns until setState is called.
- * @returns A host that keeps state in memory and ignores messages.
+ * @param transport - The page's end of the channel. Tests pass one end of
+ * createTransportPair() and play the extension on the other.
+ * @returns A host that keeps state in memory.
  */
-const createMemoryHost = (initial?: unknown): Host => {
+const createMemoryHost = (
+  initial?: unknown,
+  transport: Transport = createTransportPair()[1],
+): Host => {
   let state = initial;
   return {
+    channel: createWebviewChannel(counterProtocol, transport),
     getState: () => state,
-    send: () => {
-      // No extension to tell.
-    },
     setState: (next) => {
       state = next;
     },
@@ -54,12 +65,11 @@ const acquireHost = (): Host => {
     return createMemoryHost();
   }
   return {
+    channel: createWebviewChannel(
+      counterProtocol,
+      vsCodeApiTransport(api, globalThis),
+    ),
     getState: () => api.getState(),
-    send: (message) => {
-      // The webview API delivers to the extension; there is no origin.
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin
-      api.postMessage(message);
-    },
     setState: (state) => {
       api.setState(state);
     },

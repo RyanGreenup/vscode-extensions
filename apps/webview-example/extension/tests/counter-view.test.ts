@@ -1,7 +1,11 @@
+import type { Transport, WebviewChannel } from "@ryangreenup/webview-channel";
 import type { WebviewView } from "vscode";
 
+import { createWebviewChannel } from "@ryangreenup/webview-channel";
+import { counterProtocol } from "@ryangreenup/webview-example-web/protocol";
+import { setTimeout } from "node:timers/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { commands, Uri } from "vscode";
+import { commands, Uri, window } from "vscode";
 
 import type { CounterView } from "../src/vscode/counter-view.js";
 
@@ -9,56 +13,100 @@ import { createCounterView, VIEW_ID } from "../src/vscode/counter-view.js";
 
 vi.setConfig({ testTimeout: 5000 });
 
-type Listener = (value?: unknown) => void;
+type Listener = (message: unknown) => void;
 
-/** A WebviewView double that records listeners so tests can fire them. */
+const settle = async (): Promise<void> => {
+  // Let the channel's deliveries and validations run.
+  await setTimeout(0);
+};
+
+const deliver = (listeners: ReadonlySet<Listener>, message: unknown): void => {
+  queueMicrotask(() => {
+    for (const listener of listeners) {
+      listener(structuredClone(message));
+    }
+  });
+};
+
+/**
+ * A WebviewView double. Its webview is wired to `pageTransport`, so a real
+ * page-side channel can stand on the other end.
+ */
 class FakeView {
-  public readonly postMessage = vi
-    .fn<(message: unknown) => Promise<boolean>>()
-    .mockResolvedValue(true);
+  public visible = true;
+
+  private readonly toExtension = new Set<Listener>();
+
+  private readonly toPage = new Set<Listener>();
+
+  private readonly visibility = new Set<() => void>();
+
+  private readonly disposal = new Set<() => void>();
+
+  public readonly pageTransport: Transport = {
+    listen: (listener) => {
+      this.toPage.add(listener);
+      return () => {
+        this.toPage.delete(listener);
+      };
+    },
+    post: (message) => {
+      deliver(this.toExtension, message);
+    },
+  };
 
   public readonly webview = {
     asWebviewUri: (uri: Readonly<Uri>): Readonly<Uri> => uri,
     cspSource: "https://webview.test",
     html: "",
-    onDidReceiveMessage: (listener: Listener) => this.on("message", listener),
+    onDidReceiveMessage: (listener: Listener): { dispose: () => void } => {
+      this.toExtension.add(listener);
+      return { dispose: vi.fn<() => void>() };
+    },
     options: {},
-    postMessage: this.postMessage,
+    postMessage: (message: unknown): Promise<boolean> => {
+      deliver(this.toPage, message);
+      return Promise.resolve(true);
+    },
   };
 
-  public visible = true;
-
-  private readonly listeners = new Map<string, Listener>();
-
-  public fire(event: string, value?: unknown): void {
-    this.listeners.get(event)?.(value);
+  public onDidChangeVisibility(listener: () => void): { dispose: () => void } {
+    this.visibility.add(listener);
+    return { dispose: vi.fn<() => void>() };
   }
 
-  public onDidChangeVisibility(listener: Listener): { dispose: () => void } {
-    return this.on("visibility", listener);
+  public dispose(): void {
+    for (const listener of this.disposal) {
+      listener();
+    }
   }
 
-  public onDidDispose(listener: Listener): { dispose: () => void } {
-    return this.on("dispose", listener);
+  public onDidDispose(listener: () => void): { dispose: () => void } {
+    this.disposal.add(listener);
+    return { dispose: vi.fn<() => void>() };
   }
 
   public setVisible(visible: boolean): void {
     this.visible = visible;
-    this.fire("visibility");
-  }
-
-  private on(event: string, listener: Listener): { dispose: () => void } {
-    this.listeners.set(event, listener);
-    return { dispose: vi.fn<() => void>() };
+    for (const listener of this.visibility) {
+      listener();
+    }
   }
 }
 
-const show = (counterView: CounterView): FakeView => {
+interface Shown {
+  readonly fake: FakeView;
+  readonly page: WebviewChannel<typeof counterProtocol>;
+}
+
+/** Resolve the view, and put a page channel at the other end. */
+const show = (counterView: CounterView): Shown => {
   const fake = new FakeView();
   // The double covers only what counter-view.ts uses.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   counterView.resolveWebviewView(fake as unknown as WebviewView);
-  return fake;
+  const page = createWebviewChannel(counterProtocol, fake.pageTransport);
+  return { fake, page };
 };
 
 describe("createCounterView", () => {
@@ -67,7 +115,7 @@ describe("createCounterView", () => {
   });
 
   it("writes a page that loads the built assets", () => {
-    const fake = show(createCounterView(Uri.file("/ext")));
+    const { fake } = show(createCounterView(Uri.file("/ext")));
 
     expect(fake.webview.html).toContain("/ext/dist/webview/webview.js");
     expect(fake.webview.html).toContain("/ext/dist/webview/webview.css");
@@ -81,8 +129,9 @@ describe("createCounterView", () => {
 
   it("hides the view once the page reports focus", async () => {
     const counterView = createCounterView(Uri.file("/ext"));
-    const fake = show(counterView);
-    fake.fire("message", { focused: true, type: "focus" });
+    const { page } = show(counterView);
+    page.send("focus", { focused: true });
+    await settle();
 
     await counterView.toggle();
 
@@ -93,8 +142,9 @@ describe("createCounterView", () => {
 
   it("forgets focus when the view is hidden", async () => {
     const counterView = createCounterView(Uri.file("/ext"));
-    const fake = show(counterView);
-    fake.fire("message", { focused: true, type: "focus" });
+    const { fake, page } = show(counterView);
+    page.send("focus", { focused: true });
+    await settle();
     fake.setVisible(false);
     fake.setVisible(true);
 
@@ -103,19 +153,33 @@ describe("createCounterView", () => {
     expect(commands.executeCommand).toHaveBeenCalledWith(`${VIEW_ID}.focus`);
   });
 
+  it("forgets the page when the view is disposed", async () => {
+    const counterView = createCounterView(Uri.file("/ext"));
+    const { fake, page } = show(counterView);
+    page.send("focus", { focused: true });
+    await settle();
+    fake.dispose();
+
+    await counterView.toggle();
+
+    expect(commands.executeCommand).toHaveBeenCalledWith(`${VIEW_ID}.focus`);
+  });
+
   it("holds a reset until the page is ready", async () => {
     const counterView = createCounterView(Uri.file("/ext"));
-    const fake = show(counterView);
+    const { page } = show(counterView);
+    const reset = vi.fn<() => void>();
+    page.on("reset", reset);
 
     await counterView.reset();
+    await settle();
 
-    expect(fake.postMessage).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
 
-    fake.fire("message", { type: "ready" });
+    page.ready();
+    await settle();
 
-    expect(fake.postMessage).toHaveBeenCalledExactlyOnceWith({
-      type: "reset",
-    });
+    expect(reset).toHaveBeenCalledOnce();
   });
 
   it("reveals a closed view to reset it", async () => {
@@ -124,13 +188,26 @@ describe("createCounterView", () => {
     expect(commands.executeCommand).toHaveBeenCalledWith(`${VIEW_ID}.focus`);
   });
 
-  it("ignores messages that are not in the protocol", async () => {
+  it("shows the count that the page reports", async () => {
     const counterView = createCounterView(Uri.file("/ext"));
-    const fake = show(counterView);
-    fake.fire("message", { type: "focus" });
+    const { page } = show(counterView);
+    page.handle("getCount", () => 4);
+    page.ready();
 
-    await counterView.toggle();
+    await counterView.showCount();
 
-    expect(commands.executeCommand).toHaveBeenCalledWith(`${VIEW_ID}.focus`);
+    expect(window.showInformationMessage).toHaveBeenCalledWith("Count: 4");
+  });
+
+  it("explains when the page cannot answer", async () => {
+    const counterView = createCounterView(Uri.file("/ext"));
+    const { page } = show(counterView);
+    page.ready();
+
+    await counterView.showCount();
+
+    expect(window.showErrorMessage).toHaveBeenCalledWith(
+      'Could not read the count: No handler for request "getCount"',
+    );
   });
 });

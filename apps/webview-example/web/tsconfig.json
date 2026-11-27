@@ -2,7 +2,10 @@
   "extends": "@ryangreenup/typescript-config/solid-vite-app.json",
   "compilerOptions": {
     // Solid 2 moved the DOM runtime out of solid-js.
-    "jsxImportSource": "@solidjs/web"
+    "jsxImportSource": "@solidjs/web",
+    // An app emits no declarations, and a protocol object is only useful
+    // with its inferred type (defineProtocol), which this option forbids.
+    "isolatedDeclarations": false
   },
   "include": ["src"]
 }

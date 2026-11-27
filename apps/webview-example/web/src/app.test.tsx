@@ -1,3 +1,9 @@
+import type { HostChannel } from "@ryangreenup/webview-channel";
+
+import {
+  createHostChannel,
+  createTransportPair,
+} from "@ryangreenup/webview-channel";
 import { fireEvent, render } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
@@ -6,65 +12,60 @@ import type { Host } from "./host";
 
 import { createApp } from "./app";
 import { createMemoryHost } from "./host";
+import { counterProtocol } from "./protocol";
 
 vi.setConfig({ testTimeout: 5000 });
 
-interface SpyHost extends Host {
-  readonly send: ReturnType<typeof vi.fn<Host["send"]>>;
-  readonly setState: ReturnType<typeof vi.fn<Host["setState"]>>;
+interface Mounted {
+  readonly button: HTMLElement;
+  readonly extension: HostChannel<typeof counterProtocol>;
+  readonly host: Host;
 }
 
-const spyHost = (initial?: unknown): SpyHost => {
-  const memory = createMemoryHost(initial);
-  return {
-    getState: () => memory.getState(),
-    send: vi.fn<Host["send"]>(),
-    setState: vi.fn<Host["setState"]>((state) => {
-      memory.setState(state);
-    }),
-  };
-};
-
-const mount = (host: Host): HTMLElement => {
+/** Render the page, with a host channel playing the extension. */
+const mount = (initial?: unknown): Mounted => {
+  const [extensionEnd, pageEnd] = createTransportPair();
+  const extension = createHostChannel(counterProtocol);
+  extension.attach(extensionEnd);
+  const host = createMemoryHost(initial, pageEnd);
   const App = createApp(host);
   const screen = render(() => <App />);
   flush();
-  return screen.getByRole("button");
+  return { button: screen.getByRole("button"), extension, host };
 };
 
 describe("createApp", () => {
   it("starts from the saved count", () => {
-    expect(mount(spyHost({ count: 5 })).textContent).toBe("Clicks: 5");
+    expect(mount({ count: 5 }).button.textContent).toBe("Clicks: 5");
   });
 
   it("saves the count on every click", () => {
-    const host = spyHost();
-    const button = mount(host);
+    const { button, host } = mount();
 
     fireEvent.click(button);
     flush();
 
     expect(button.textContent).toBe("Clicks: 1");
-    expect(host.setState).toHaveBeenLastCalledWith({ count: 1 });
+    expect(host.getState()).toStrictEqual({ count: 1 });
   });
 
-  it("tells the extension it is ready", () => {
-    const host = spyHost();
-    mount(host);
+  it("answers the extension's count request", async () => {
+    const { button, extension } = mount({ count: 2 });
+    fireEvent.click(button);
+    flush();
 
-    expect(host.send).toHaveBeenCalledWith({ type: "ready" });
+    await expect(extension.request("getCount")).resolves.toBe(3);
   });
 
-  it("resets when the extension says so", () => {
-    const host = spyHost({ count: 9 });
-    const button = mount(host);
+  it("resets when the extension says so", async () => {
+    const { button, extension, host } = mount({ count: 9 });
 
-    globalThis.dispatchEvent(
-      new MessageEvent("message", { data: { type: "reset" } }),
-    );
+    extension.send("reset");
+    // The count request is answered after the reset, in order.
+    await expect(extension.request("getCount")).resolves.toBe(0);
     flush();
 
     expect(button.textContent).toBe("Clicks: 0");
-    expect(host.setState).toHaveBeenLastCalledWith({ count: 0 });
+    expect(host.getState()).toStrictEqual({ count: 0 });
   });
 });

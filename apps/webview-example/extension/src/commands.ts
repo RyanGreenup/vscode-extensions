@@ -10,7 +10,10 @@ export interface Services {
   readonly counterView: CounterView;
 }
 
-export type CommandId = "webview-example.reset" | "webview-example.toggle";
+export type CommandId =
+  | "webview-example.reset"
+  | "webview-example.showCount"
+  | "webview-example.toggle";
 
 /** The function VS Code calls when a command runs. */
 export type CommandHandler = (...args: readonly unknown[]) => unknown;
@@ -21,6 +24,8 @@ export type CommandFactory = (services: Services) => CommandHandler;
 /** Every command of the extension, keyed by the id that VS Code knows it by. */
 export const commandTable: Readonly<Record<CommandId, CommandFactory>> = {
   "webview-example.reset": ({ counterView }) => counterView.reset,
+
+  "webview-example.showCount": ({ counterView }) => counterView.showCount,
 
   "webview-example.toggle": ({ counterView }) => counterView.toggle,
 };

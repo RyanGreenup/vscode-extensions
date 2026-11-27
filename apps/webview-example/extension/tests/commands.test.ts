@@ -13,6 +13,9 @@ const createCounterView = (): CounterView => ({
     // Nothing to reset in a test.
   }),
   resolveWebviewView: vi.fn<() => void>(),
+  showCount: vi.fn<() => Promise<void>>(async () => {
+    // Nothing to show in a test.
+  }),
   toggle: vi.fn<() => Promise<void>>(async () => {
     // Nothing to toggle in a test.
   }),
@@ -50,5 +53,13 @@ describe("commandTable", () => {
     await commandTable["webview-example.reset"]({ counterView })();
 
     expect(counterView.reset).toHaveBeenCalledOnce();
+  });
+
+  it("shows the count", async () => {
+    const counterView = createCounterView();
+
+    await commandTable["webview-example.showCount"]({ counterView })();
+
+    expect(counterView.showCount).toHaveBeenCalledOnce();
   });
 });

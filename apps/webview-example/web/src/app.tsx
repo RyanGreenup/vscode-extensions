@@ -5,7 +5,7 @@ import { createSignal, onSettled } from "solid-js";
 import type { Host } from "./host";
 
 import { Counter } from "./components/counter";
-import { isToWebview, toPageState } from "./protocol";
+import { toPageState } from "./protocol";
 
 /**
  * Make the page: a counter that survives the webview being hidden or
@@ -21,13 +21,14 @@ import { isToWebview, toPageState } from "./protocol";
  * @returns The root component.
  */
 const createApp = (host: Host): Component => {
+  const { channel } = host;
   // The extension cannot see where keyboard focus is inside the webview,
   // so the page tells it; the toggle command decides on that.
   const onFocus = (): void => {
-    host.send({ focused: true, type: "focus" });
+    channel.send("focus", { focused: true });
   };
   const onBlur = (): void => {
-    host.send({ focused: false, type: "focus" });
+    channel.send("focus", { focused: false });
   };
 
   return () => {
@@ -37,19 +38,25 @@ const createApp = (host: Host): Component => {
       setCount(next);
       host.setState({ count: next });
     };
-    const onMessage = (event: Readonly<MessageEvent<unknown>>): void => {
-      if (isToWebview(event.data)) {
-        save(0);
-      }
-    };
 
     onSettled(() => {
-      globalThis.addEventListener("message", onMessage);
+      const stops = [
+        channel.on("reset", () => {
+          save(0);
+        }),
+        // Solid applies signal writes on the next microtask, so a request
+        // that arrives right after a reset would read the old count. The
+        // saved state is written at once, so answer from that.
+        channel.handle("getCount", () => toPageState(host.getState()).count),
+      ];
       globalThis.addEventListener("focus", onFocus);
       globalThis.addEventListener("blur", onBlur);
-      host.send({ type: "ready" });
+      // Handlers are in place: let the extension's queued messages through.
+      channel.ready();
       return () => {
-        globalThis.removeEventListener("message", onMessage);
+        for (const stop of stops) {
+          stop();
+        }
         globalThis.removeEventListener("focus", onFocus);
         globalThis.removeEventListener("blur", onBlur);
       };

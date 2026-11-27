@@ -30,8 +30,8 @@ it as a one-key toggle.
   focus from the page's `focus` messages.
 - `src/core/` holds pure functions: the page HTML with its content security
   policy, and the toggle decision.
-- The message types live in the web package, `src/protocol.ts`, and both sides
-  import them.
+- The protocol lives in the web package, `src/protocol.ts`, and both sides
+  import it. Add a message there and both sides are type checked against it.
 
 To start a new webview extension, copy `apps/webview-example/` and rename the
 ids in both `package.json` files.

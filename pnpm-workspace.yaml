@@ -67,6 +67,8 @@ catalog:
   jsdom: ^31.0.1
   solid-js: ^2.0.4
   vite: ^8.3.8
+  # Schemas for packages/webview-channel protocols.
+  zod: ^4.6.7
 catalogs:
   # OpenTUI's Solid compiler and runtime must use the same version.
   tui:

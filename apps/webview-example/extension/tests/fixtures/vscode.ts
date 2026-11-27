@@ -40,6 +40,12 @@ export const commands: { executeCommand: Mock; registerCommand: Mock } = {
   registerCommand: vi.fn<() => FakeDisposable>(disposable),
 };
 
-export const window: { registerWebviewViewProvider: Mock } = {
+export const window: {
+  registerWebviewViewProvider: Mock;
+  showErrorMessage: Mock;
+  showInformationMessage: Mock;
+} = {
   registerWebviewViewProvider: vi.fn<() => FakeDisposable>(disposable),
+  showErrorMessage: vi.fn<() => unknown>(),
+  showInformationMessage: vi.fn<() => unknown>(),
 };
