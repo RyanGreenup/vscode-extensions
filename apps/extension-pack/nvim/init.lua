@@ -20,13 +20,13 @@ local map = vim.keymap.set
 local opts = { silent = true }
 
 -- Editor
-map("n", "<leader>w", vsc("workbench.action.files.save"), opts)
 map("n", "<leader>q", vsc("workbench.action.closeActiveEditor"), opts)
 map("n", "<leader>e", vsc("workbench.view.explorer"), opts)
 map("n", "<leader>ff", vsc("workbench.action.quickOpen"), opts)
 map("n", "<leader>fg", vsc("workbench.action.findInFiles"), opts)
-map("n", "<leader>fs", vsc("workbench.action.gotoSymbol"), opts)
-map("n", "<leader>fS", vsc("workbench.action.showAllSymbols"), opts)
+map("n", "<leader>fs", vsc("workbench.action.files.save"), opts)
+map("n", "<leader>ss", vsc("workbench.action.gotoSymbol"), opts)
+map("n", "<leader>sS", vsc("workbench.action.showAllSymbols"), opts)
 map("n", "<leader>b", vsc("workbench.action.showAllEditors"), opts)
 map("n", "<leader>p", vsc("workbench.action.showCommands"), opts)
 map("n", "<leader>t", vsc("workbench.action.terminal.toggleTerminal"), opts)
@@ -60,7 +60,9 @@ map("n", "<C-j>", vsc("workbench.action.navigateDown"), opts)
 map("n", "<C-k>", vsc("workbench.action.navigateUp"), opts)
 map("n", "<C-l>", vsc("workbench.action.navigateRight"), opts)
 map("n", "<leader>v", vsc("workbench.action.splitEditorRight"), opts)
-map("n", "<leader>s", vsc("workbench.action.splitEditorDown"), opts)
+-- As Vim's <C-w>v and <C-w>s: v puts the new editor beside, s below.
+map("n", "<leader>wv", vsc("workbench.action.splitEditorRight"), opts)
+map("n", "<leader>ws", vsc("workbench.action.splitEditorDown"), opts)
 map("n", "L", vsc("workbench.action.nextEditor"), opts)
 map("n", "H", vsc("workbench.action.previousEditor"), opts)
 
