@@ -1,0 +1,75 @@
+{
+  "$comment": "Open VSX extensions in the pack, by group. scripts/sync-extension-pack.mjs adds them to extensionPack in package.json, next to the extensions built in this workspace. Check an ID exists with: curl -s https://open-vsx.org/api/<publisher>/<name> | jq .version",
+  "Vim keys via a real neovim": ["asvetliakov.vscode-neovim"],
+  "TypeScript / JavaScript / React / SolidJS": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "biomejs.biome",
+    "bradlc.vscode-tailwindcss",
+    "yoavbls.pretty-ts-errors",
+    "christian-kohler.path-intellisense",
+    "christian-kohler.npm-intellisense",
+    "formulahendry.auto-rename-tag",
+    "wix.vscode-import-cost",
+    "ms-vscode.live-server"
+  ],
+  "Python": [
+    "ms-python.python",
+    "detachhead.basedpyright",
+    "ms-python.debugpy",
+    "charliermarsh.ruff",
+    "ms-toolsai.jupyter"
+  ],
+  "Rust": [
+    "rust-lang.rust-analyzer",
+    "vadimcn.vscode-lldb",
+    "tamasfe.even-better-toml",
+    "fill-labs.dependi"
+  ],
+  "Go": ["golang.go"],
+  "Nix": ["jnoortheen.nix-ide", "mkhl.direnv", "arrterian.nix-env-selector"],
+  "Kubernetes / Docker / IaC": [
+    "ms-kubernetes-tools.vscode-kubernetes-tools",
+    "redhat.vscode-yaml",
+    "ms-azuretools.vscode-containers",
+    "ms-azuretools.vscode-docker",
+    "hashicorp.terraform"
+  ],
+  "Git": [
+    "eamodio.gitlens",
+    "mhutchie.git-graph",
+    "donjayamanne.githistory",
+    "github.vscode-pull-request-github",
+    "github.vscode-github-actions"
+  ],
+  "Remote": ["jeanp413.open-remote-ssh"],
+  "Shell / data / docs": [
+    "timonwong.shellcheck",
+    "foxundermoon.shell-format",
+    "mads-hartmann.bash-ide-vscode",
+    "ms-vscode.makefile-tools",
+    "zxh404.vscode-proto3",
+    "mechatroner.rainbow-csv",
+    "ms-vscode.hexeditor",
+    "tomoki1207.pdf",
+    "yzhang.markdown-all-in-one",
+    "davidanson.vscode-markdownlint",
+    "bierner.markdown-mermaid"
+  ],
+  "AI": ["anthropic.claude-code"],
+  "Quality of life": [
+    "usernamehw.errorlens",
+    "streetsidesoftware.code-spell-checker",
+    "tekumara.typos-vscode",
+    "editorconfig.editorconfig",
+    "gruntfuggly.todo-tree",
+    "aaron-bond.better-comments",
+    "naumovs.color-highlight",
+    "oderwat.indent-rainbow"
+  ],
+  "Look": [
+    "catppuccin.catppuccin-vsc",
+    "catppuccin.catppuccin-vsc-icons",
+    "pkief.material-icon-theme"
+  ]
+}

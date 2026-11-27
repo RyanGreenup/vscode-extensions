@@ -6,3 +6,6 @@ this file.
 ## [Unreleased]
 
 - Initial release.
+- Carry the full editor setup that used to live in home-manager's
+  `vscodium.nix`: Open VSX extensions, settings, keybindings, the Neovim init
+  file, and an Open in Neovide command.

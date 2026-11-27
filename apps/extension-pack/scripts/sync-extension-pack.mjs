@@ -1,5 +1,5 @@
-// Writes the `extensionPack` list of this package from the workspace, so that
-// every VS Code extension in the monorepo is part of the pack.
+// Writes the `extensionPack` list of this package: every VS Code extension in
+// the monorepo, plus the Open VSX extensions listed in extensions.json.
 //
 // A workspace package is a VS Code extension when its package.json has both a
 // `publisher` and an `engines.vscode` field. Its extension ID is
@@ -8,8 +8,9 @@
 // Usage:
 //   node scripts/sync-extension-pack.mjs           write the list
 //   node scripts/sync-extension-pack.mjs --check   fail if the list is stale
-//   node scripts/sync-extension-pack.mjs --paths   print each extension's directory
-//   node scripts/sync-extension-pack.mjs --names   print each extension's package name
+//   node scripts/sync-extension-pack.mjs --paths   print each workspace extension's directory
+//   node scripts/sync-extension-pack.mjs --names   print each workspace extension's package name
+//   node scripts/sync-extension-pack.mjs --gallery print each extensions.json ID
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -39,6 +40,16 @@ const members = workspace
   }))
   .toSorted((a, b) => a.id.localeCompare(b.id));
 
+// extensions.json groups IDs by topic; keys that start with "$" are notes.
+const gallery = Object.entries(readJson(join(packDir, "extensions.json")))
+  .filter(([key]) => !key.startsWith("$"))
+  .flatMap(([, ids]) => ids);
+
+if (mode === "--gallery") {
+  for (const id of gallery) console.log(id);
+  process.exit(0);
+}
+
 if (mode === "--paths" || mode === "--names") {
   for (const { path, name } of members)
     console.log(mode === "--paths" ? path : name);
@@ -46,7 +57,9 @@ if (mode === "--paths" || mode === "--names") {
 }
 
 const pack = readJson(manifestPath);
-const want = members.map(({ id }) => id);
+const want = [
+  ...new Set([...members.map(({ id }) => id), ...gallery]),
+].toSorted((a, b) => a.localeCompare(b));
 const have = pack.extensionPack ?? [];
 
 if (JSON.stringify(have) === JSON.stringify(want)) {
