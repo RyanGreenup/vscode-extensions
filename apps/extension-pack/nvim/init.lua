@@ -52,7 +52,7 @@ map("n", "[c", vsc("workbench.action.editor.previousChange"), opts)
 
 -- Git
 map("n", "<leader>gg", vsc("workbench.view.scm"), opts)
-map("n", "<leader>gb", vsc("gitlens.toggleFileBlame"), opts)
+map("n", "<leader>gb", vsc("git.blame.toggleEditorDecoration"), opts)
 
 -- Splits and tabs
 map("n", "<C-h>", vsc("workbench.action.navigateLeft"), opts)

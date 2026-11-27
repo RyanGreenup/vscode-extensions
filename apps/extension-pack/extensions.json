@@ -36,7 +36,6 @@
     "hashicorp.terraform"
   ],
   "Git": [
-    "eamodio.gitlens",
     "mhutchie.git-graph",
     "donjayamanne.githistory",
     "github.vscode-pull-request-github",
