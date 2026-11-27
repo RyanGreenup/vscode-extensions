@@ -7,14 +7,38 @@ My editor setup as one extension pack. Installing it installs:
 - my settings, keybindings and the Neovim init file for vscode-neovim.
 
 ```sh
-just install          # into codium
-just install code     # into another editor CLI
+just install                  # into codium
+just install code             # into another editor CLI
+just install codium openvsx   # take Microsoft extensions from Open VSX too
 ```
 
-`just install` packages each workspace extension and the pack as a `.vsix`,
-installs them, and fails if any `extensionPack` member did not install.
-Workspace extensions go in first, because they are not on Open VSX. The editor
-then fetches the rest of the pack from Open VSX.
+`just install` installs, in this order:
+
+1. each workspace extension, packaged as a `.vsix` (they are not on Open VSX);
+2. Microsoft's own releases of the Microsoft extensions, from the Visual Studio
+   Marketplace (see below);
+3. the pack, after which the editor fetches every other member from Open VSX.
+
+It then uninstalls every extension in `$rejected`, and fails if any
+`extensionPack` member did not install.
+
+### Microsoft extensions
+
+Extensions from the publishers in `$marketplace` (`ms-python`, `ms-toolsai`,
+...) come from the Visual Studio Marketplace, so you get Microsoft's own builds
+on the day they are released. `scripts/fetch-marketplace.mjs` picks the newest
+stable release for this platform whose `engines.vscode` accepts your editor
+version, plus its dependencies from the same publishers. It never fetches an ID
+in `$rejected`; this matters because the Marketplace `ms-python.python` lists
+Pylance in its extension pack.
+
+Turn this off with the second argument, `just install codium openvsx`, or with
+`PACK_SOURCE=openvsx`. The editor then takes these extensions from Open VSX like
+the rest.
+
+The Marketplace terms of use allow its extensions only in Microsoft's Visual
+Studio products, and VSCodium is not one of them. If that matters where you
+work, use `openvsx`.
 
 The editor binary itself comes from home-manager (`codium` in
 `~/.config/home-manager/home.nix`). That wrapper adds the GPU flags, the

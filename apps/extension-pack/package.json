@@ -248,8 +248,6 @@
       "claudeCode.preferredLocation": "panel",
       "containers.containerClient": "com.microsoft.visualstudio.containers.docker",
       "diffEditor.ignoreTrimWhitespace": false,
-      "direnv.restart.automatic": true,
-      "direnv.status.showChangesCount": false,
       "docker.languageserver.diagnostics.deprecatedMaintainer": "warning",
       "docker.languageserver.diagnostics.emptyContinuationLine": "warning",
       "editor.acceptSuggestionOnCommitCharacter": false,
@@ -390,7 +388,6 @@
         "ui.diagnostic.staticcheck": true,
         "ui.semanticTokens": true
       },
-      "importCost.showCalculatingDecoration": false,
       "javascript.preferences.quoteStyle": "double",
       "javascript.updateImportsOnFileMove.enabled": "always",
       "js/ts.implicitProjectConfig.checkJs": true,
@@ -432,11 +429,6 @@
       "prettier.semi": true,
       "prettier.singleQuote": false,
       "prettier.trailingComma": "all",
-      "protoc": {
-        "options": [
-          "--proto_path=${workspaceRoot}"
-        ]
-      },
       "python.defaultInterpreterPath": "python3",
       "python.languageServer": "None",
       "python.terminal.activateEnvironment": true,
@@ -514,21 +506,6 @@
       "terraform.languageServer.path": "terraform-ls",
       "terraform.languageServer.terraform.path": "tofu",
       "terraform.validation.enableEnhancedValidation": true,
-      "todo-tree.filtering.excludeGlobs": [
-        "**/node_modules",
-        "**/.direnv",
-        "**/target",
-        "**/result"
-      ],
-      "todo-tree.general.tags": [
-        "TODO",
-        "FIXME",
-        "HACK",
-        "XXX",
-        "BUG",
-        "NOTE"
-      ],
-      "todo-tree.highlights.useColourScheme": true,
       "typescript.enablePromptUseWorkspaceTsdk": true,
       "typescript.inlayHints.functionLikeReturnTypes.enabled": true,
       "typescript.inlayHints.parameterNames.enabled": "literals",
@@ -645,26 +622,22 @@
     "catppuccin.catppuccin-vsc",
     "catppuccin.catppuccin-vsc-icons",
     "charliermarsh.ruff",
-    "christian-kohler.npm-intellisense",
-    "christian-kohler.path-intellisense",
     "davidanson.vscode-markdownlint",
     "dbaeumer.vscode-eslint",
     "detachhead.basedpyright",
+    "drblury.protobuf-vsc",
     "editorconfig.editorconfig",
     "esbenp.prettier-vscode",
     "foxundermoon.shell-format",
     "github.vscode-github-actions",
     "github.vscode-pull-request-github",
     "golang.go",
-    "gruntfuggly.todo-tree",
     "hashicorp.terraform",
     "jeanp413.open-remote-ssh",
     "jnoortheen.nix-ide",
     "mads-hartmann.bash-ide-vscode",
     "mechatroner.rainbow-csv",
-    "mkhl.direnv",
     "ms-azuretools.vscode-containers",
-    "ms-azuretools.vscode-docker",
     "ms-kubernetes-tools.vscode-kubernetes-tools",
     "ms-python.debugpy",
     "ms-python.python",
@@ -672,7 +645,6 @@
     "ms-vscode.hexeditor",
     "ms-vscode.live-server",
     "ms-vscode.makefile-tools",
-    "naumovs.color-highlight",
     "oderwat.indent-rainbow",
     "pkief.material-icon-theme",
     "redhat.vscode-yaml",
@@ -684,10 +656,8 @@
     "timonwong.shellcheck",
     "usernamehw.errorlens",
     "vadimcn.vscode-lldb",
-    "wix.vscode-import-cost",
     "yoavbls.pretty-ts-errors",
-    "yzhang.markdown-all-in-one",
-    "zxh404.vscode-proto3"
+    "yzhang.markdown-all-in-one"
   ],
   "engines": {
     "vscode": "^1.143.0"

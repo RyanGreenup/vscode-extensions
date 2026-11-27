@@ -33,13 +33,20 @@ package: check
     pnpm exec turbo run build --filter=ryans-extensions
     {{ vsix }} "{{ justfile_directory() }}" "{{ justfile_directory() }}/dist-vsix/pack.vsix"
 
-# Workspace members go in first, because they are not on Open VSX; the pack
-# then pulls the rest of its extensionPack list from Open VSX.
-# Use another editor CLI with e.g. `just install code`.
+# Install order: workspace members (not on Open VSX), then, when source is
+# "marketplace", Microsoft's own releases of the "$marketplace" publishers in
+# extensions.json. Last the pack, which pulls everything else from Open VSX.
+# Use another editor CLI with e.g. `just install code`; take Microsoft
+# extensions from Open VSX too with `just install codium openvsx` or
+# PACK_SOURCE=openvsx. Extensions in "$rejected" are uninstalled.
 # Package the workspace extensions and the pack, then install them into your editor.
-install editor="codium": check
+install editor="codium" source=env("PACK_SOURCE", "marketplace"): check
     #!/usr/bin/env bash
     set -euo pipefail
+    case "{{ source }}" in
+        marketplace | openvsx) ;;
+        *) echo "source must be marketplace or openvsx, not {{ source }}" >&2; exit 2 ;;
+    esac
     out="{{ justfile_directory() }}/dist-vsix"
     rm -rf "$out" && mkdir -p "$out"
     pnpm exec turbo run build --filter=ryans-extensions $(node scripts/sync-extension-pack.mjs --names | sed 's|^|--filter=|')
@@ -48,8 +55,24 @@ install editor="codium": check
         {{ vsix }} "$dir" "$out/$name.vsix"
         {{ editor }} --install-extension "$out/$name.vsix" --force
     done
+    case "{{ source }}" in
+        marketplace)
+            version=$({{ editor }} --version | head -n 1)
+            for file in $(node scripts/fetch-marketplace.mjs "$version" "$out/marketplace"); do
+                {{ editor }} --install-extension "$file" --force
+            done
+            ;;
+        openvsx) ;;
+    esac
     {{ vsix }} "{{ justfile_directory() }}" "$out/pack.vsix"
     {{ editor }} --install-extension "$out/pack.vsix" --force
+    # Remove extensions that extensions.json rejects, if an older pack put them in.
+    installed=$({{ editor }} --list-extensions | tr '[:upper:]' '[:lower:]')
+    for id in $(jq -r '."$rejected" | keys[]' extensions.json | tr '[:upper:]' '[:lower:]'); do
+        if grep -qxF "$id" <<<"$installed"; then
+            {{ editor }} --uninstall-extension "$id"
+        fi
+    done
     # Report pack members that did not install, e.g. an ID gone from Open VSX.
     installed=$({{ editor }} --list-extensions | tr '[:upper:]' '[:lower:]')
     missing=$(jq -r '.extensionPack[]' package.json | tr '[:upper:]' '[:lower:]' | grep -vxF "$installed" || true)

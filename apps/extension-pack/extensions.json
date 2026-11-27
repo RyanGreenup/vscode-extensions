@@ -1,12 +1,29 @@
 {
   "$comment": "Open VSX extensions in the pack, by group. scripts/sync-extension-pack.mjs adds them to extensionPack in package.json, next to the extensions built in this workspace. Check an ID exists with: curl -s https://open-vsx.org/api/<publisher>/<name> | jq .version",
+  "$marketplaceComment": "Extensions from these publishers are installed from the Visual Studio Marketplace (Microsoft's own release) instead of Open VSX, with their dependencies from the same publishers. Turn this off with `just install codium openvsx` or PACK_SOURCE=openvsx.",
+  "$marketplace": [
+    "ms-python",
+    "ms-toolsai",
+    "ms-vscode",
+    "ms-azuretools",
+    "ms-kubernetes-tools"
+  ],
   "$rejected": {
     "eamodio.gitlens": "Rejected by IT: telemetry, GitKraken account and cloud AI features.",
     "tomoki1207.pdf": "Bundles pdf.js 3.1.81, vulnerable to CVE-2024-4367; unmaintained since 2022.",
     "fill-labs.dependi": "Sends every dependency name and version to index.dependi.io; paid tier with device IDs.",
     "mhutchie.git-graph": "No open-source licence; unmaintained since 2021. Use the built-in Source Control graph.",
     "donjayamanne.githistory": "Unmaintained since 2023. Use the built-in Source Control graph and git.blame.",
-    "formulahendry.auto-rename-tag": "Unmaintained since 2022. The built-in editor.linkedEditing does the same."
+    "formulahendry.auto-rename-tag": "Unmaintained since 2022. The built-in editor.linkedEditing does the same.",
+    "zxh404.vscode-proto3": "Archived; the author marks it unmaintained and points to drblury.protobuf-vsc.",
+    "gruntfuggly.todo-tree": "Unmaintained: no commits since 2023-04 and no maintainer replies on issues.",
+    "wix.vscode-import-cost": "Unmaintained: no commits since 2022-09 and no maintainer replies on issues.",
+    "christian-kohler.npm-intellisense": "Unmaintained: no commits since 2023-10; last maintainer reply 2024-02.",
+    "christian-kohler.path-intellisense": "Unmaintained: no commits since 2024-11 and no issues closed in a year. Built-in path completion covers TS, JS, CSS and HTML.",
+    "naumovs.color-highlight": "Unmaintained: no commits since 2024-03; last maintainer reply 2024-06.",
+    "mkhl.direnv": "Unmaintained: no commits since 2024-09 and no maintainer replies on issues. Start codium from a direnv shell instead.",
+    "ms-azuretools.vscode-docker": "Version 2 is an empty stub that only installs ms-azuretools.vscode-containers, which is already in the pack.",
+    "ms-python.vscode-pylance": "Licensed only for Microsoft's builds of VS Code and refuses to run in VSCodium; basedpyright replaces it. The Marketplace ms-python.python lists it in its extension pack, so fetch-marketplace.mjs must skip it."
   },
   "Vim keys via a real neovim": ["asvetliakov.vscode-neovim"],
   "TypeScript / JavaScript / React / SolidJS": [
@@ -15,9 +32,6 @@
     "biomejs.biome",
     "bradlc.vscode-tailwindcss",
     "yoavbls.pretty-ts-errors",
-    "christian-kohler.path-intellisense",
-    "christian-kohler.npm-intellisense",
-    "wix.vscode-import-cost",
     "ms-vscode.live-server"
   ],
   "Python": [
@@ -33,12 +47,11 @@
     "tamasfe.even-better-toml"
   ],
   "Go": ["golang.go"],
-  "Nix": ["jnoortheen.nix-ide", "mkhl.direnv", "arrterian.nix-env-selector"],
+  "Nix": ["jnoortheen.nix-ide", "arrterian.nix-env-selector"],
   "Kubernetes / Docker / IaC": [
     "ms-kubernetes-tools.vscode-kubernetes-tools",
     "redhat.vscode-yaml",
     "ms-azuretools.vscode-containers",
-    "ms-azuretools.vscode-docker",
     "hashicorp.terraform"
   ],
   "Git": ["github.vscode-pull-request-github", "github.vscode-github-actions"],
@@ -48,7 +61,7 @@
     "foxundermoon.shell-format",
     "mads-hartmann.bash-ide-vscode",
     "ms-vscode.makefile-tools",
-    "zxh404.vscode-proto3",
+    "drblury.protobuf-vsc",
     "mechatroner.rainbow-csv",
     "ms-vscode.hexeditor",
     "yzhang.markdown-all-in-one",
@@ -61,9 +74,7 @@
     "streetsidesoftware.code-spell-checker",
     "tekumara.typos-vscode",
     "editorconfig.editorconfig",
-    "gruntfuggly.todo-tree",
     "aaron-bond.better-comments",
-    "naumovs.color-highlight",
     "oderwat.indent-rainbow"
   ],
   "Look": [
