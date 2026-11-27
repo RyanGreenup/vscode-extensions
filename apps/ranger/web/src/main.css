@@ -57,3 +57,20 @@ body {
   font-family: var(--theme-font);
   font-size: var(--vscode-font-size, 13px);
 }
+
+/* Instant feedback. The design system fades colours on state changes (the
+   rows' highlight takes 100 ms), so every key press looked behind the key.
+   Measured with a 4x CPU slowdown: the highlight settled 115 to 170 ms after
+   the key with transitions, one frame (about 13 ms) without. Keyframe
+   animations (spinners) are left alone. */
+*,
+*::before,
+*::after {
+  transition: none !important;
+}
+
+/* The panel is the dialog, so the backdrop has nothing to blur, and a
+   backdrop-filter is redrawn on every repaint of what is under it. */
+[data-rs-ranger-backdrop] {
+  backdrop-filter: none !important;
+}
