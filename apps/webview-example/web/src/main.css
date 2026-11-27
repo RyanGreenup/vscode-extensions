@@ -1,0 +1,42 @@
+/* The --vscode-* variables come from the active colour theme. Under `vite dev`
+   they are unset, so each one has a fallback. */
+body {
+  margin: 0;
+  color: var(--vscode-foreground, #ccc);
+  background: var(--vscode-panel-background, #1e1e1e);
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+  font-size: var(--vscode-font-size, 13px);
+}
+
+main {
+  padding: 1rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.2em;
+  font-weight: 600;
+}
+
+.increment {
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  color: var(--vscode-button-foreground, #fff);
+  background: var(--vscode-button-background, #0e639c);
+  font: inherit;
+  cursor: pointer;
+}
+
+.increment:hover {
+  background: var(--vscode-button-hoverBackground, #1177bb);
+}
+
+.increment:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, #007fd4);
+  outline-offset: 2px;
+}
+
+p {
+  color: var(--vscode-descriptionForeground, #999);
+}

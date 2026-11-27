@@ -1,0 +1,8 @@
+{
+  "extends": "@ryangreenup/typescript-config/solid-vite-app.json",
+  "compilerOptions": {
+    // Solid 2 moved the DOM runtime out of solid-js.
+    "jsxImportSource": "@solidjs/web"
+  },
+  "include": ["src"]
+}

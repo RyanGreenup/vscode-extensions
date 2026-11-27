@@ -1,0 +1,85 @@
+{
+  "name": "webview-example",
+  "displayName": "Webview Example",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Exemplar for a VS Code extension with a stateful SolidJS webview",
+  "categories": [
+    "Other"
+  ],
+  "license": "MIT",
+  "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
+  "publisher": "ryangreenup",
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "package": "tsdown --minify",
+    "test": "vitest run",
+    "check-types": "tsgo --skipLibCheck --noEmit",
+    "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check ."
+  },
+  "devDependencies": {
+    "@ryangreenup/oxlint-config": "workspace:*",
+    "@ryangreenup/typescript-config": "workspace:*",
+    "@ryangreenup/webview-example-web": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/vscode": "catalog:",
+    "@typescript/native-preview": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "webview-example.toggle",
+        "title": "Toggle Counter",
+        "category": "Webview Example"
+      },
+      {
+        "command": "webview-example.reset",
+        "title": "Reset Counter",
+        "category": "Webview Example",
+        "icon": "$(discard)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "webview-example.reset",
+          "when": "view == webview-example.counter",
+          "group": "navigation"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "webview-example",
+          "title": "Webview Example",
+          "icon": "media/counter.svg"
+        }
+      ]
+    },
+    "views": {
+      "webview-example": [
+        {
+          "type": "webview",
+          "id": "webview-example.counter",
+          "name": "Counter"
+        }
+      ]
+    }
+  },
+  "activationEvents": [],
+  "engines": {
+    "vscode": "^1.143.0"
+  }
+}

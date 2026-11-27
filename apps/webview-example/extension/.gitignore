@@ -1,0 +1,6 @@
+node_modules
+dist
+coverage
+.codium-dev
+*.vsix
+*.log

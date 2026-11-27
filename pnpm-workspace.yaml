@@ -60,6 +60,13 @@ catalog:
   typescript-eslint: ^8.71.2
   vitest: ^5.0.4
   dependency-cruiser: ^18.7.0
+  # SolidJS 2 toolchain, used by apps/webview-example/web.
+  "@solidjs/testing-library": ^1.0.0-rc.2
+  "@solidjs/vite-plugin": ^3.0.1
+  "@solidjs/web": ^2.0.4
+  jsdom: ^31.0.1
+  solid-js: ^2.0.4
+  vite: ^8.3.8
 catalogs:
   # OpenTUI's Solid compiler and runtime must use the same version.
   tui:
