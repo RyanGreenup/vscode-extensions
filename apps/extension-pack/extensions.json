@@ -1,5 +1,13 @@
 {
   "$comment": "Open VSX extensions in the pack, by group. scripts/sync-extension-pack.mjs adds them to extensionPack in package.json, next to the extensions built in this workspace. Check an ID exists with: curl -s https://open-vsx.org/api/<publisher>/<name> | jq .version",
+  "$rejected": {
+    "eamodio.gitlens": "Rejected by IT: telemetry, GitKraken account and cloud AI features.",
+    "tomoki1207.pdf": "Bundles pdf.js 3.1.81, vulnerable to CVE-2024-4367; unmaintained since 2022.",
+    "fill-labs.dependi": "Sends every dependency name and version to index.dependi.io; paid tier with device IDs.",
+    "mhutchie.git-graph": "No open-source licence; unmaintained since 2021. Use the built-in Source Control graph.",
+    "donjayamanne.githistory": "Unmaintained since 2023. Use the built-in Source Control graph and git.blame.",
+    "formulahendry.auto-rename-tag": "Unmaintained since 2022. The built-in editor.linkedEditing does the same."
+  },
   "Vim keys via a real neovim": ["asvetliakov.vscode-neovim"],
   "TypeScript / JavaScript / React / SolidJS": [
     "dbaeumer.vscode-eslint",
@@ -9,7 +17,6 @@
     "yoavbls.pretty-ts-errors",
     "christian-kohler.path-intellisense",
     "christian-kohler.npm-intellisense",
-    "formulahendry.auto-rename-tag",
     "wix.vscode-import-cost",
     "ms-vscode.live-server"
   ],
@@ -23,8 +30,7 @@
   "Rust": [
     "rust-lang.rust-analyzer",
     "vadimcn.vscode-lldb",
-    "tamasfe.even-better-toml",
-    "fill-labs.dependi"
+    "tamasfe.even-better-toml"
   ],
   "Go": ["golang.go"],
   "Nix": ["jnoortheen.nix-ide", "mkhl.direnv", "arrterian.nix-env-selector"],
@@ -35,12 +41,7 @@
     "ms-azuretools.vscode-docker",
     "hashicorp.terraform"
   ],
-  "Git": [
-    "mhutchie.git-graph",
-    "donjayamanne.githistory",
-    "github.vscode-pull-request-github",
-    "github.vscode-github-actions"
-  ],
+  "Git": ["github.vscode-pull-request-github", "github.vscode-github-actions"],
   "Remote": ["jeanp413.open-remote-ssh"],
   "Shell / data / docs": [
     "timonwong.shellcheck",
@@ -50,7 +51,6 @@
     "zxh404.vscode-proto3",
     "mechatroner.rainbow-csv",
     "ms-vscode.hexeditor",
-    "tomoki1207.pdf",
     "yzhang.markdown-all-in-one",
     "davidanson.vscode-markdownlint",
     "bierner.markdown-mermaid"

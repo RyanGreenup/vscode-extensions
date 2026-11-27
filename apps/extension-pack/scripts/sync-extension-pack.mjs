@@ -41,9 +41,22 @@ const members = workspace
   .toSorted((a, b) => a.id.localeCompare(b.id));
 
 // extensions.json groups IDs by topic; keys that start with "$" are notes.
-const gallery = Object.entries(readJson(join(packDir, "extensions.json")))
+// "$rejected" maps each extension that must never be in the pack to why.
+const extensionsJson = readJson(join(packDir, "extensions.json"));
+const rejected = extensionsJson.$rejected ?? {};
+const gallery = Object.entries(extensionsJson)
   .filter(([key]) => !key.startsWith("$"))
   .flatMap(([, ids]) => ids);
+
+const banned = gallery.filter((id) => Object.hasOwn(rejected, id));
+if (banned.length > 0) {
+  console.error(
+    banned
+      .map((id) => `extensions.json: ${id} is in $rejected: ${rejected[id]}`)
+      .join("\n"),
+  );
+  process.exit(1);
+}
 
 if (mode === "--gallery") {
   for (const id of gallery) console.log(id);

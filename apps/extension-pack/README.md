@@ -42,17 +42,32 @@ ID to `extensions.json` and run `fix`. Check the ID exists first:
 curl -s https://open-vsx.org/api/<publisher>/<name> | jq .version
 ```
 
+## Corporate policy
+
+Some extensions are not allowed on a work machine. `$rejected` in
+`extensions.json` maps each one to the reason. The sync script, and so `lint`,
+fails if a rejected ID is in any group. Before you add an extension, check:
+
+- what it sends off the machine (code, dependency lists, telemetry, an AI
+  service);
+- whether it needs an account, an API key or a device ID;
+- its licence, and when it last had a release;
+- whether it opens a network port or downloads binaries at runtime.
+
+Workspace trust stays on (the VS Code default), so a cloned repository opens in
+restricted mode until you trust it. Then tasks, debug configurations and
+`.envrc` files do not run by themselves.
+
 ## Settings
 
 Settings live in `package.json` under `contributes.configurationDefaults`. They
 are defaults, so any value in your own `settings.json` wins.
 
 VS Code ignores a default there for an application-scoped setting, for example
-`update.mode` or `security.workspace.trust.enabled`. At startup the pack writes
-each such setting to your user `settings.json` when the default did not apply
-and you have not set it yourself. Its output channel, "Ryan's Extensions", lists
-what it wrote. Delete one of those entries and it is written again at the next
-start.
+`update.mode` or `telemetry.telemetryLevel`. At startup the pack writes each
+such setting to your user `settings.json` when the default did not apply and you
+have not set it yourself. Its output channel, "Ryan's Extensions", lists what it
+wrote. Delete one of those entries and it is written again at the next start.
 
 Tools are found on PATH (for example `"nix.serverPath": "nil"`), not by Nix
 store path.
