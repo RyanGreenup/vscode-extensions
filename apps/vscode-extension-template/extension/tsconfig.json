@@ -1,0 +1,8 @@
+{
+  "extends": "@ryangreenup/typescript-config/node-app.json",
+  "compilerOptions": {
+    // The end-to-end tests run under mocha inside the extension host.
+    "types": ["node", "mocha"]
+  },
+  "include": ["src", "tests"]
+}

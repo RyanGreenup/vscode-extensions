@@ -380,8 +380,8 @@ module.exports = {
         // Build output of the cruised package only. Unanchored, these also
         // match inside node_modules and silently drop every edge to a
         // package whose entry point lives in its own dist/.
-        "^(?:dist|build|out|coverage)/",
-        "(^|/)[.](?:turbo|cache|next|nuxt|svelte-kit|output)/",
+        "^(?:dist|dist-e2e|build|out|coverage)/",
+        "(^|/)[.](?:turbo|cache|next|nuxt|svelte-kit|output|vscode-test)/",
         "[.]min[.](?:js|cjs|mjs)$",
       ],
       // Do not report (but still resolve) dynamic imports whose target

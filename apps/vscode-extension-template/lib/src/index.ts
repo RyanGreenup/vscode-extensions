@@ -24,3 +24,27 @@ export const formatMessage = (input: FormatMessageInput): string => {
  * @returns The total of both addends.
  */
 export const add = (left: number, right: number): number => left + right;
+
+export { leafRatio, withLeafRatio } from "./core/layout.js";
+export type {
+  EditorLayout,
+  LayoutNode,
+  LeafRatioInput,
+  WithLeafRatioInput,
+} from "./core/layout.js";
+export { clamp, easeInOutCubic, lerp, nextPreset } from "./core/math.js";
+export type { ClampInput, LerpInput } from "./core/math.js";
+export { createAnimator, systemClock } from "./state/animator.js";
+export type {
+  AnimationRequest,
+  Animator,
+  AnimatorOptions,
+  Clock,
+} from "./state/animator.js";
+export { createSplitResizer } from "./state/split-resizer.js";
+export type {
+  EditorHost,
+  ResizeResult,
+  SplitResizer,
+  SplitResizerOptions,
+} from "./state/split-resizer.js";

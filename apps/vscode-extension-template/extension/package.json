@@ -1,0 +1,78 @@
+{
+  "name": "vscode-extension-template-extension",
+  "displayName": "VSCode Extension Template",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Exemplar for a VSCode Extension",
+  "categories": [
+    "Other"
+  ],
+  "license": "MIT",
+  "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
+  "publisher": "ryangreenup",
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "package": "tsdown --minify",
+    "test": "vitest run",
+    "test:e2e": "tsdown --config tsdown.e2e.config.ts && vscode-test --config vscode-test.config.mjs",
+    "check-types": "tsgo --skipLibCheck --noEmit",
+    "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check ."
+  },
+  "dependencies": {
+    "@ryangreenup/vscode-extension-template-lib": "workspace:*"
+  },
+  "devDependencies": {
+    "@ryangreenup/oxlint-config": "workspace:*",
+    "@ryangreenup/typescript-config": "workspace:*",
+    "@types/mocha": "catalog:",
+    "@types/node": "catalog:",
+    "@types/vscode": "catalog:",
+    "@vscode/test-cli": "catalog:",
+    "@vscode/test-electron": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "vscode-extension-template.helloWorld",
+        "title": "Hello World",
+        "category": "VSCode Extension Template"
+      },
+      {
+        "command": "vscode-extension-template.createSplit",
+        "title": "Create Split",
+        "category": "VSCode Extension Template"
+      },
+      {
+        "command": "vscode-extension-template.resizeSplit",
+        "title": "Resize Split",
+        "category": "VSCode Extension Template"
+      }
+    ],
+    "configuration": {
+      "title": "VSCode Extension Template",
+      "properties": {
+        "vscode-extension-template.resizeAnimationDuration": {
+          "type": "number",
+          "default": 200,
+          "minimum": 0,
+          "description": "Duration of the Resize Split animation in milliseconds. Set to 0 to resize instantly."
+        }
+      }
+    }
+  },
+  "activationEvents": [],
+  "engines": {
+    "vscode": "^1.143.0"
+  }
+}
