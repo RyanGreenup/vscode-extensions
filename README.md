@@ -44,6 +44,28 @@ code is split into three layers:
 to that table and to `contributes.commands` in the extension's `package.json`; a
 unit test fails when the two differ.
 
+### Rust logic in the extension
+
+`Resize Split (Rust)` (`vscode-extension-template.resizeSplit-rs`) does the same
+resize, but the frames are computed in Rust. It shows one way to use Rust from
+an extension: ship the Rust CLI as a binary and run it as a child process.
+
+1. `crates/vscode_extension_template` in the Rust workspace holds the logic
+   (`plan_resize`), a variant of the TypeScript in `lib/src/core`.
+2. `crates/cli` exposes it as `vscode-extension-template resize-plan`: the
+   editor layout goes in on stdin as JSON, and the planned frames come out on
+   stdout as JSON.
+3. The extension depends on the Rust package (`workspace:*`), so turbo builds
+   the binary first, and `tsdown.config.ts` copies it to `dist/bin/`.
+4. `extension/src/rust/planner.ts` runs the binary and checks its output. It
+   implements the `ResizePlanner` port of `lib/src/state`, and
+   `createPlannedSplitResizer` plays the frames back.
+
+`extension/tests/planner.test.ts` runs the real binary and compares its answer
+with the TypeScript library, so the two implementations cannot drift apart
+unnoticed. The binary is built for the machine that builds it: a packaged
+extension is therefore platform-specific, and needs one build per target.
+
 ```sh
 just run-extension            # build, then open codium with the extension loaded
 just run-extension ~/a/folder # extra arguments go to codium

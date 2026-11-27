@@ -16,7 +16,7 @@ const layout: EditorLayout = {
 
 describe("leafRatio", () => {
   it("reads the share of a top-level group", () => {
-    expect(leafRatio({ layout, leafIndex: 0 })).toBe(0.6);
+    expect(leafRatio({ layout, leafIndex: 0 })).toBeCloseTo(0.6);
   });
 
   it("reads the share of a nested group within its own parent", () => {

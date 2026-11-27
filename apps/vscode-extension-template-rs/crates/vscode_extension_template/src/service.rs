@@ -1,6 +1,12 @@
 //! Operations on the domain types. This layer may import `domain`, not the reverse.
 
+mod layout;
+mod resize;
+
 use crate::domain::Sum;
+
+pub use self::layout::{leaf_ratio, with_leaf_ratio};
+pub use self::resize::plan_resize;
 
 /// Adds `left` and `right` and returns the inputs with their total.
 ///

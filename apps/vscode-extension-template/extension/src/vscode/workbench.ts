@@ -55,6 +55,16 @@ export const showHelloMessage = async (): Promise<void> => {
 };
 
 /**
+ * Show an error notification.
+ *
+ * @param message - The text to show.
+ * @returns A promise that settles once the notification has closed.
+ */
+export const showErrorMessage = async (message: string): Promise<void> => {
+  await window.showErrorMessage(message);
+};
+
+/**
  * Tell the user that there is no split for the resize command to act on.
  *
  * @returns A promise that settles once the notification has closed.

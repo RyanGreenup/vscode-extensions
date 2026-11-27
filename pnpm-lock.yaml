@@ -483,6 +483,9 @@ importers:
       '@ryangreenup/typescript-config':
         specifier: workspace:*
         version: link:../../../packages/typescript_config
+      '@ryangreenup/vscode-extension-template-rs':
+        specifier: workspace:*
+        version: link:../../vscode-extension-template-rs
       '@types/mocha':
         specifier: 'catalog:'
         version: 10.0.10

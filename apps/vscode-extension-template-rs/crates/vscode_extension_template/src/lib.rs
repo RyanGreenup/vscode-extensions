@@ -10,5 +10,5 @@
 mod domain;
 mod service;
 
-pub use crate::domain::Sum;
-pub use crate::service::add;
+pub use crate::domain::{EditorLayout, LayoutNode, ResizeOutcome, ResizePlan, ResizeRequest, Sum};
+pub use crate::service::{add, leaf_ratio, plan_resize, with_leaf_ratio};

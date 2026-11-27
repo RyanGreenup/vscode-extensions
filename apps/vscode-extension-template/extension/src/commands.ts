@@ -6,20 +6,37 @@
 import type { SplitResizer } from "@ryangreenup/vscode-extension-template-lib";
 
 import {
+  showErrorMessage,
   showHelloMessage,
   showNoSplitMessage,
   splitEditorRight,
 } from "./vscode/workbench.js";
 
+// The optional argument lets a keybinding pass a fixed ratio through "args".
+const resizeWith =
+  (resizer: SplitResizer): CommandHandler =>
+  async (ratio) => {
+    const result = await resizer.resize(
+      typeof ratio === "number" ? ratio : undefined,
+    );
+    if (result === "no-split") {
+      await showNoSplitMessage();
+    }
+  };
+
 /** The stateful objects that command handlers may use. Built in activate(). */
 export interface Services {
+  /** Resizes with the TypeScript logic of the library. */
   resizer: SplitResizer;
+  /** Resizes with frames planned by the Rust binary. */
+  rustResizer: SplitResizer;
 }
 
 export type CommandId =
   | "vscode-extension-template.createSplit"
   | "vscode-extension-template.helloWorld"
-  | "vscode-extension-template.resizeSplit";
+  | "vscode-extension-template.resizeSplit"
+  | "vscode-extension-template.resizeSplit-rs";
 
 /** The function VS Code calls when a command runs. */
 export type CommandHandler = (...args: readonly unknown[]) => unknown;
@@ -33,15 +50,18 @@ export const commandTable: Readonly<Record<CommandId, CommandFactory>> = {
 
   "vscode-extension-template.helloWorld": () => showHelloMessage,
 
-  // The optional argument lets a keybinding pass a fixed ratio through "args".
-  "vscode-extension-template.resizeSplit":
-    ({ resizer }) =>
+  "vscode-extension-template.resizeSplit": ({ resizer }) => resizeWith(resizer),
+
+  // The same command, with the frames planned by the Rust binary. Running a
+  // process can fail (a missing binary, say), so the error is shown.
+  "vscode-extension-template.resizeSplit-rs":
+    ({ rustResizer }) =>
     async (ratio) => {
-      const result = await resizer.resize(
-        typeof ratio === "number" ? ratio : undefined,
-      );
-      if (result === "no-split") {
-        await showNoSplitMessage();
+      try {
+        await resizeWith(rustResizer)(ratio);
+      } catch (error: unknown) {
+        const reason = error instanceof Error ? error.message : String(error);
+        await showErrorMessage(`The Rust resize planner failed: ${reason}`);
       }
     },
 };

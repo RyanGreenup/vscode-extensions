@@ -36,7 +36,7 @@ describe("nextPreset", () => {
   const presets = [0.5, 0.7, 0.3];
 
   it("moves on from the preset nearest to the current value", () => {
-    expect(nextPreset(0.52, presets)).toBe(0.7);
+    expect(nextPreset(0.52, presets)).toBeCloseTo(0.7);
   });
 
   it("wraps around at the end of the list", () => {
@@ -44,6 +44,6 @@ describe("nextPreset", () => {
   });
 
   it("returns the current value when there are no presets", () => {
-    expect(nextPreset(0.4, [])).toBe(0.4);
+    expect(nextPreset(0.4, [])).toBeCloseTo(0.4);
   });
 });

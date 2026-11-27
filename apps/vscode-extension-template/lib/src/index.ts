@@ -48,3 +48,14 @@ export type {
   SplitResizer,
   SplitResizerOptions,
 } from "./state/split-resizer.js";
+export { parseResizePlanOutcome } from "./core/resize-plan.js";
+export type {
+  ResizePlan,
+  ResizePlanOutcome,
+  ResizePlanRequest,
+} from "./core/resize-plan.js";
+export { createPlannedSplitResizer } from "./state/planned-split-resizer.js";
+export type {
+  PlannedSplitResizerOptions,
+  ResizePlanner,
+} from "./state/planned-split-resizer.js";

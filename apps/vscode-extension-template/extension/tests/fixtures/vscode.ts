@@ -17,9 +17,11 @@ export const commands: { executeCommand: Mock; registerCommand: Mock } = {
 };
 
 export const window: {
+  showErrorMessage: Mock;
   showInformationMessage: Mock;
   tabGroups: { activeTabGroup: string; all: string[] };
 } = {
+  showErrorMessage: vi.fn<() => unknown>(),
   showInformationMessage: vi.fn<() => unknown>(),
   tabGroups: { activeTabGroup: "second", all: ["first", "second"] },
 };

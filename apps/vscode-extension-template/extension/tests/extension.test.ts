@@ -8,7 +8,10 @@ import { activate, deactivate } from "../src/extension.js";
 
 vi.setConfig({ testTimeout: 5000 });
 
-const createContext = (): ActivationContext => ({ subscriptions: [] });
+const createContext = (): ActivationContext => ({
+  extensionPath: "/extension",
+  subscriptions: [],
+});
 
 describe("activate", () => {
   beforeEach(() => {

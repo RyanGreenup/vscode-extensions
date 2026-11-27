@@ -49,7 +49,23 @@ pub(crate) enum Command {
         /// Second number
         b: u64,
     },
-    /// Push to a remote
+    /// Plan the animation frames that resize one editor group
+    ///
+    /// Reads the editor layout as JSON from stdin, in the shape that VS Code's
+    /// `vscode.getEditorLayout` command returns.
+    ResizePlan {
+        /// Position of the editor group, counting groups depth first
+        #[arg(long)]
+        leaf_index: usize,
+
+        /// Share of its split (0 to 1) the group should take [default: the next preset]
+        #[arg(long)]
+        ratio: Option<f64>,
+
+        /// Number of animation frames to plan
+        #[arg(long, default_value_t = 12)]
+        frames: u32,
+    },
     Push {
         /// Directory to push
         dir: PathBuf,

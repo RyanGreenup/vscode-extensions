@@ -29,6 +29,7 @@
   "devDependencies": {
     "@ryangreenup/oxlint-config": "workspace:*",
     "@ryangreenup/typescript-config": "workspace:*",
+    "@ryangreenup/vscode-extension-template-rs": "workspace:*",
     "@types/mocha": "catalog:",
     "@types/node": "catalog:",
     "@types/vscode": "catalog:",
@@ -56,6 +57,11 @@
       {
         "command": "vscode-extension-template.resizeSplit",
         "title": "Resize Split",
+        "category": "VSCode Extension Template"
+      },
+      {
+        "command": "vscode-extension-template.resizeSplit-rs",
+        "title": "Resize Split (Rust)",
         "category": "VSCode Extension Template"
       }
     ],
