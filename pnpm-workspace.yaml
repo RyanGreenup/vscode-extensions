@@ -10,21 +10,12 @@ catalogPrune: true
 
 catalog:
   "@antfu/eslint-config": ^9.5.1
-  "@babel/core": ^7.29.0
-  "@babel/preset-typescript": ^7.28.5
   "@bomb.sh/tab": ^0.0.22
   "@eslint/js": ^10.0.1
-  "@eslint/markdown": ^8.0.3
-  "@napi-rs/cli": ^3.9.1
-  "@opentui/core": ^0.5.14
-  "@opentui/keymap": ^0.5.14
-  "@opentui/solid": ^0.5.14
   "@oxlint/migrate": ^1.89.0
   "@oxlint/plugins": ^1.89.0
-  "@rollup/plugin-babel": ^7.1.0
   "@stylistic/eslint-plugin": ^5.10.0
   "@tsconfig/strictest": ^2.0.8
-  "@types/bun": latest
   "@types/mocha": ^10.0.10
   "@types/node": ^26.6.5
   # At or below engines.vscode of the extension, so only supported API type checks.
@@ -35,8 +26,6 @@ catalog:
   "@vitest/coverage-v8": ^5.0.4
   "@vitest/eslint-plugin": ^1.6.27
   ajv: ^8.20.0
-  babel-plugin-module-resolver: ^5.0.3
-  babel-preset-solid: 1.9.12
   bumpp: ^12.3.0
   citty: ^0.2.2
   eslint: ^10.12.0
@@ -45,25 +34,19 @@ catalog:
   eslint-plugin-e18e: npm:@e18e/eslint-plugin@^0.5.1
   eslint-plugin-eslint-comments: ^3.2.0
   eslint-plugin-format: ^2.0.1
-  eslint-plugin-jsonc: ^3.2.0
   eslint-plugin-import: ^2.32.0
   eslint-plugin-jest: ^29.17.0
   eslint-plugin-jsdoc: ^65.3.1
   eslint-plugin-jsx-a11y: ^6.10.2
   eslint-plugin-n: ^18.4.1
   eslint-plugin-perfectionist: ^5.12.1
-  eslint-plugin-pnpm: ^1.6.1
   eslint-plugin-promise: ^7.3.0
   eslint-plugin-regexp: ^3.3.1
   eslint-plugin-solid: ^0.18.1
   eslint-plugin-sonarjs: ^4.2.2
-  eslint-plugin-toml: ^1.4.0
   eslint-plugin-turbo: ^2.11.7
   eslint-plugin-unicorn: ^78.0.0
   eslint-plugin-unused-imports: ^4.4.1
-  eslint-plugin-yml: ^3.5.0
-  fuzzysort: ^3.1.0
-  opentui-spinner: ^0.0.7
   oxfmt: ^0.72.0
   oxlint: ^1.87.0
   oxlint-tsgolint: ^7.0.2004
@@ -90,7 +73,6 @@ catalogs:
     oxfmt: ^0.57.0
     oxlint: ^1.72.0
     oxlint-tsgolint: ^0.24.0
-    solid-js: 1.9.12
     tsdown: ^0.22.3
     vitest: ^4.1.9
   tui-lib:
