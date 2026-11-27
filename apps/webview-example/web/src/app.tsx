@@ -12,8 +12,8 @@ import { toPageState } from "./protocol";
  * reloaded. The host is fixed for the life of the page, so it is bound here
  * rather than passed as a (reactive) prop.
  *
- * The extension keeps the webview alive while it is hidden
- * (retainContextWhenHidden), so the signal itself survives a hide. The count
+ * The extension keeps the webview alive while it is a background tab
+ * (retainContextWhenHidden), so the signal itself survives a dismiss. The count
  * is also written to the webview state, which VS Code keeps across a window
  * reload.
  *
@@ -22,14 +22,6 @@ import { toPageState } from "./protocol";
  */
 const createApp = (host: Host): Component => {
   const { channel } = host;
-  // The extension cannot see where keyboard focus is inside the webview,
-  // so the page tells it; the toggle command decides on that.
-  const onFocus = (): void => {
-    channel.send("focus", { focused: true });
-  };
-  const onBlur = (): void => {
-    channel.send("focus", { focused: false });
-  };
 
   return () => {
     const [count, setCount] = createSignal(toPageState(host.getState()).count);
@@ -49,16 +41,12 @@ const createApp = (host: Host): Component => {
         // saved state is written at once, so answer from that.
         channel.handle("getCount", () => toPageState(host.getState()).count),
       ];
-      globalThis.addEventListener("focus", onFocus);
-      globalThis.addEventListener("blur", onBlur);
       // Handlers are in place: let the extension's queued messages through.
       channel.ready();
       return () => {
         for (const stop of stops) {
           stop();
         }
-        globalThis.removeEventListener("focus", onFocus);
-        globalThis.removeEventListener("blur", onBlur);
       };
     });
 
@@ -71,7 +59,7 @@ const createApp = (host: Host): Component => {
             save(count() + 1);
           }}
         />
-        <p>Hide this view and open it again: the count is still here.</p>
+        <p>Dismiss this dialog and open it again: the count is still here.</p>
       </main>
     );
   };

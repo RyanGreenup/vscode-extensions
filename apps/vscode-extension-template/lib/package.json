@@ -26,7 +26,9 @@
     "release": "bumpp",
     "prepublishOnly": "pnpm run build"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@ryangreenup/editor-layout": "workspace:*"
+  },
   "devDependencies": {
     "@ryangreenup/oxlint-config": "workspace:*",
     "@ryangreenup/typescript-config": "workspace:*",

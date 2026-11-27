@@ -1,21 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { CounterView } from "../src/vscode/counter-view.js";
+import type { CounterDialog } from "../src/vscode/counter-dialog.js";
 
 import manifest from "../package.json" with { type: "json" };
 import { commandTable } from "../src/commands.js";
 
 vi.setConfig({ testTimeout: 5000 });
 
-const createCounterView = (): CounterView => ({
+const createCounterDialog = (): CounterDialog => ({
   dispose: vi.fn<() => void>(),
   reset: vi.fn<() => Promise<void>>(async () => {
     // Nothing to reset in a test.
   }),
-  resolveWebviewView: vi.fn<() => void>(),
-  showCount: vi.fn<() => Promise<void>>(async () => {
-    // Nothing to show in a test.
-  }),
+  restore: vi.fn<() => void>(),
+  showCount: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
   toggle: vi.fn<() => Promise<void>>(async () => {
     // Nothing to toggle in a test.
   }),
@@ -31,35 +29,35 @@ describe("commandTable", () => {
     expect(declared).toHaveLength(Object.keys(commandTable).length);
   });
 
-  it("declares the view that the code registers", () => {
-    const views = manifest.contributes.views["webview-example"].map(
-      (view) => view.id,
-    );
+  it("shows the reset button only on the counter panel", () => {
+    const [entry] = manifest.contributes.menus["editor/title"];
 
-    expect(views).toContain("webview-example.counter");
+    expect(entry?.when).toBe(
+      "activeWebviewPanelId == 'webview-example.counter'",
+    );
   });
 
-  it("toggles the counter view", async () => {
-    const counterView = createCounterView();
+  it("toggles the counter dialog", async () => {
+    const counterDialog = createCounterDialog();
 
-    await commandTable["webview-example.toggle"]({ counterView })();
+    await commandTable["webview-example.toggle"]({ counterDialog })();
 
-    expect(counterView.toggle).toHaveBeenCalledOnce();
+    expect(counterDialog.toggle).toHaveBeenCalledOnce();
   });
 
   it("resets the counter", async () => {
-    const counterView = createCounterView();
+    const counterDialog = createCounterDialog();
 
-    await commandTable["webview-example.reset"]({ counterView })();
+    await commandTable["webview-example.reset"]({ counterDialog })();
 
-    expect(counterView.reset).toHaveBeenCalledOnce();
+    expect(counterDialog.reset).toHaveBeenCalledOnce();
   });
 
   it("shows the count", async () => {
-    const counterView = createCounterView();
+    const counterDialog = createCounterDialog();
 
-    await commandTable["webview-example.showCount"]({ counterView })();
+    await commandTable["webview-example.showCount"]({ counterDialog })();
 
-    expect(counterView.showCount).toHaveBeenCalledOnce();
+    expect(counterDialog.showCount).toHaveBeenCalledOnce();
   });
 });

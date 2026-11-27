@@ -3,7 +3,7 @@
   "displayName": "Webview Example",
   "version": "0.0.1",
   "private": true,
-  "description": "Exemplar for a VS Code extension with a stateful SolidJS webview",
+  "description": "Exemplar for a VS Code extension with a stateful SolidJS webview dialog",
   "categories": [
     "Other"
   ],
@@ -20,18 +20,23 @@
     "check-types": "tsgo --skipLibCheck --noEmit",
     "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
     "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
-    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check ."
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check .",
+    "test:e2e": "tsdown --config tsdown.e2e.config.ts && vscode-test --config vscode-test.config.mjs"
   },
   "dependencies": {
+    "@ryangreenup/editor-layout": "workspace:*",
     "@ryangreenup/webview-channel": "workspace:*"
   },
   "devDependencies": {
     "@ryangreenup/oxlint-config": "workspace:*",
     "@ryangreenup/typescript-config": "workspace:*",
     "@ryangreenup/webview-example-web": "workspace:*",
+    "@types/mocha": "catalog:",
     "@types/node": "catalog:",
     "@types/vscode": "catalog:",
     "@typescript/native-preview": "catalog:",
+    "@vscode/test-cli": "catalog:",
+    "@vscode/test-electron": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
@@ -59,34 +64,29 @@
       }
     ],
     "menus": {
-      "view/title": [
+      "editor/title": [
         {
           "command": "webview-example.reset",
-          "when": "view == webview-example.counter",
+          "when": "activeWebviewPanelId == 'webview-example.counter'",
           "group": "navigation"
         }
       ]
     },
-    "viewsContainers": {
-      "panel": [
-        {
-          "id": "webview-example",
-          "title": "Webview Example",
-          "icon": "media/counter.svg"
+    "configuration": {
+      "title": "Webview Example",
+      "properties": {
+        "webview-example.animationDuration": {
+          "type": "number",
+          "default": 200,
+          "minimum": 0,
+          "description": "How long, in milliseconds, the counter dialog takes to grow and to shrink back. Set to 0 to switch instantly. workbench.reduceMotion set to on also makes it instant."
         }
-      ]
-    },
-    "views": {
-      "webview-example": [
-        {
-          "type": "webview",
-          "id": "webview-example.counter",
-          "name": "Counter"
-        }
-      ]
+      }
     }
   },
-  "activationEvents": [],
+  "activationEvents": [
+    "onWebviewPanel:webview-example.counter"
+  ],
   "engines": {
     "vscode": "^1.143.0"
   }

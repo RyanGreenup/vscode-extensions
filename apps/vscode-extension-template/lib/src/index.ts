@@ -25,22 +25,29 @@ export const formatMessage = (input: FormatMessageInput): string => {
  */
 export const add = (left: number, right: number): number => left + right;
 
-export { leafRatio, withLeafRatio } from "./core/layout.js";
-export type {
-  EditorLayout,
-  LayoutNode,
-  LeafRatioInput,
-  WithLeafRatioInput,
-} from "./core/layout.js";
-export { clamp, easeInOutCubic, lerp, nextPreset } from "./core/math.js";
-export type { ClampInput, LerpInput } from "./core/math.js";
-export { createAnimator, systemClock } from "./state/animator.js";
+// Moved to @ryangreenup/editor-layout; re-exported so this API stays the same.
+export {
+  clamp,
+  createAnimator,
+  easeInOutCubic,
+  leafRatio,
+  lerp,
+  nextPreset,
+  systemClock,
+  withLeafRatio,
+} from "@ryangreenup/editor-layout";
 export type {
   AnimationRequest,
   Animator,
   AnimatorOptions,
+  ClampInput,
   Clock,
-} from "./state/animator.js";
+  EditorLayout,
+  LayoutNode,
+  LeafRatioInput,
+  LerpInput,
+  WithLeafRatioInput,
+} from "@ryangreenup/editor-layout";
 export { createSplitResizer } from "./state/split-resizer.js";
 export type {
   EditorHost,

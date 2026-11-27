@@ -3,11 +3,11 @@
 // and declare the same id under contributes.commands in package.json. A unit
 // test fails when the table and the manifest differ.
 
-import type { CounterView } from "./vscode/counter-view.js";
+import type { CounterDialog } from "./vscode/counter-dialog.js";
 
 /** The stateful objects that command handlers may use. Built in activate(). */
 export interface Services {
-  readonly counterView: CounterView;
+  readonly counterDialog: CounterDialog;
 }
 
 export type CommandId =
@@ -23,9 +23,9 @@ export type CommandFactory = (services: Services) => CommandHandler;
 
 /** Every command of the extension, keyed by the id that VS Code knows it by. */
 export const commandTable: Readonly<Record<CommandId, CommandFactory>> = {
-  "webview-example.reset": ({ counterView }) => counterView.reset,
+  "webview-example.reset": ({ counterDialog }) => counterDialog.reset,
 
-  "webview-example.showCount": ({ counterView }) => counterView.showCount,
+  "webview-example.showCount": ({ counterDialog }) => counterDialog.showCount,
 
-  "webview-example.toggle": ({ counterView }) => counterView.toggle,
+  "webview-example.toggle": ({ counterDialog }) => counterDialog.toggle,
 };

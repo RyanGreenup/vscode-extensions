@@ -5,15 +5,19 @@ import { toggleAction } from "../src/core/toggle.js";
 vi.setConfig({ testTimeout: 5000 });
 
 describe("toggleAction", () => {
-  it("hides the view only when it is visible and focused", () => {
-    expect(toggleAction({ focused: true, visible: true })).toBe("hide");
+  it("opens a closed dialog", () => {
+    expect(toggleAction({ focused: false, open: false })).toBe("open");
   });
 
-  it("reveals a hidden view", () => {
-    expect(toggleAction({ focused: false, visible: false })).toBe("reveal");
+  it("focuses an open dialog that lost focus", () => {
+    expect(toggleAction({ focused: false, open: true })).toBe("focus");
   });
 
-  it("focuses a view that is visible but not focused", () => {
-    expect(toggleAction({ focused: false, visible: true })).toBe("reveal");
+  it("dismisses an open, focused dialog", () => {
+    expect(toggleAction({ focused: true, open: true })).toBe("dismiss");
+  });
+
+  it("opens again when the panel is a background tab", () => {
+    expect(toggleAction({ focused: true, open: false })).toBe("open");
   });
 });

@@ -1,7 +1,7 @@
 // The data exchanged with an external resize planner, such as the Rust CLI.
 // Pure: types, and a parser that checks untrusted JSON before it is used.
 
-import type { EditorLayout } from "./layout.js";
+import type { EditorLayout } from "@ryangreenup/editor-layout";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;

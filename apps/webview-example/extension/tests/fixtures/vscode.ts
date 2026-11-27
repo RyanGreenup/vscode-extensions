@@ -35,17 +35,41 @@ export class Uri {
   }
 }
 
+export const ViewColumn = { Active: -1, Beside: -2, One: 1, Two: 2 } as const;
+
 export const commands: { executeCommand: Mock; registerCommand: Mock } = {
   executeCommand: vi.fn<() => unknown>(),
   registerCommand: vi.fn<() => FakeDisposable>(disposable),
 };
 
 export const window: {
-  registerWebviewViewProvider: Mock;
+  activeTextEditor: unknown;
+  createWebviewPanel: Mock;
+  registerWebviewPanelSerializer: Mock;
   showErrorMessage: Mock;
   showInformationMessage: Mock;
+  showTextDocument: Mock;
+  tabGroups: {
+    activeTabGroup: { viewColumn: number };
+    all: { viewColumn: number }[];
+  };
 } = {
-  registerWebviewViewProvider: vi.fn<() => FakeDisposable>(disposable),
-  showErrorMessage: vi.fn<() => unknown>(),
-  showInformationMessage: vi.fn<() => unknown>(),
+  activeTextEditor: undefined,
+  createWebviewPanel: vi.fn<() => unknown>(),
+  registerWebviewPanelSerializer: vi.fn<() => FakeDisposable>(disposable),
+  showErrorMessage: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  showInformationMessage: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  showTextDocument: vi.fn<() => unknown>(),
+  tabGroups: {
+    activeTabGroup: { viewColumn: 2 },
+    all: [{ viewColumn: 1 }, { viewColumn: 2 }],
+  },
+};
+
+export const workspace: { getConfiguration: Mock } = {
+  getConfiguration: vi.fn<() => { get: Mock }>(() => ({
+    get: vi.fn<(key: string, fallback?: unknown) => unknown>(
+      (_key, fallback) => fallback,
+    ),
+  })),
 };

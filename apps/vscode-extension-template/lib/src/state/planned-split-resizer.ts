@@ -2,15 +2,15 @@
 // them back. The planner is a port, so the frames may come from another
 // process or another language.
 
+import type { Animator } from "@ryangreenup/editor-layout";
+
+import { clamp, createAnimator } from "@ryangreenup/editor-layout";
+
 import type {
   ResizePlanOutcome,
   ResizePlanRequest,
 } from "../core/resize-plan.js";
-import type { Animator } from "./animator.js";
 import type { EditorHost, SplitResizer } from "./split-resizer.js";
-
-import { clamp } from "../core/math.js";
-import { createAnimator } from "./animator.js";
 
 const DEFAULT_FRAME_MS = 16;
 

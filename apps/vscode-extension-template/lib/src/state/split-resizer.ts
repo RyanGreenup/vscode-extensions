@@ -1,12 +1,17 @@
 // The resize use case. It owns an Animator and talks to the editor only
 // through the EditorHost port, so it never imports an editor API.
 
-import type { EditorLayout } from "../core/layout.js";
-import type { Animator } from "./animator.js";
+import type { Animator, LayoutHost } from "@ryangreenup/editor-layout";
 
-import { leafRatio, withLeafRatio } from "../core/layout.js";
-import { clamp, easeInOutCubic, lerp, nextPreset } from "../core/math.js";
-import { createAnimator } from "./animator.js";
+import {
+  clamp,
+  createAnimator,
+  easeInOutCubic,
+  leafRatio,
+  lerp,
+  nextPreset,
+  withLeafRatio,
+} from "@ryangreenup/editor-layout";
 
 const EVEN_SHARE = 0.5;
 const WIDE_SHARE = 0.7;
@@ -20,14 +25,9 @@ const DEFAULT_MIN_RATIO = 0.1;
 const DEFAULT_MAX_RATIO = 0.9;
 
 /** What the resizer needs from the editor. An adapter implements it. */
-export interface EditorHost {
+export interface EditorHost extends LayoutHost {
   /** Position of the focused group among all groups, in layout order. */
   activeGroupIndex: () => number;
-  /** Milliseconds a resize should take. 0 resizes instantly. */
-  animationDurationMs: () => number;
-  getLayout: () => PromiseLike<EditorLayout>;
-  groupCount: () => number;
-  setLayout: (layout: EditorLayout) => PromiseLike<void>;
 }
 
 export interface SplitResizerOptions {

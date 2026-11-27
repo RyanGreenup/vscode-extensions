@@ -5,7 +5,7 @@ import type { ActivationContext } from "../src/extension.js";
 
 import { commandTable } from "../src/commands.js";
 import { activate, deactivate } from "../src/extension.js";
-import { VIEW_ID } from "../src/vscode/counter-view.js";
+import { VIEW_TYPE } from "../src/vscode/counter-dialog.js";
 
 vi.setConfig({ testTimeout: 5000 });
 
@@ -29,17 +29,16 @@ describe("activate", () => {
     expect(registered).toStrictEqual(Object.keys(commandTable));
   });
 
-  it("keeps the webview alive while it is hidden", () => {
+  it("restores the panel after a window reload", () => {
     activate(createContext());
 
-    expect(window.registerWebviewViewProvider).toHaveBeenCalledWith(
-      VIEW_ID,
+    expect(window.registerWebviewPanelSerializer).toHaveBeenCalledWith(
+      VIEW_TYPE,
       expect.anything(),
-      { webviewOptions: { retainContextWhenHidden: true } },
     );
   });
 
-  it("hands every registration to the context, plus the view", () => {
+  it("hands every registration to the context, plus the serializer and the dialog", () => {
     const context = createContext();
 
     activate(context);

@@ -4,3 +4,5 @@ coverage
 .codium-dev
 *.vsix
 *.log
+dist-e2e
+.vscode-test

@@ -13,6 +13,10 @@ interface ResizeAtInput {
 }
 
 const MIN_SIBLINGS_TO_RESIZE = 2;
+// VS Code does not take a size of 0 as "as small as possible": a layout with
+// one jumps to other sizes. Keeping every sibling a little above 0 lets VS
+// Code's minimum group size do the limiting instead.
+const MAX_FOCUS_RATIO = 0.99;
 
 const childrenOf = (node: LayoutNode): readonly LayoutNode[] =>
   node.groups ?? [];
@@ -123,6 +127,58 @@ const resizeAt = (input: ResizeAtInput): readonly LayoutNode[] => {
   );
 };
 
+const focusAt = (input: ResizeAtInput): readonly LayoutNode[] => {
+  const { path, ratio, siblings } = input;
+  const [head, ...rest] = path;
+  if (head === undefined) {
+    return siblings;
+  }
+  const scaled =
+    siblings.length < MIN_SIBLINGS_TO_RESIZE
+      ? siblings
+      : rescale({ index: head, ratio, siblings });
+
+  return scaled.map((node, position) =>
+    position === head && rest.length > 0
+      ? withGroups(
+          node,
+          focusAt({ path: rest, ratio, siblings: childrenOf(node) }),
+        )
+      : node,
+  );
+};
+
+const sameShape = (
+  left: readonly LayoutNode[],
+  right: readonly LayoutNode[],
+): boolean =>
+  left.length === right.length &&
+  left.every((node, index) => {
+    const other = right[index];
+    return (
+      other !== undefined && sameShape(childrenOf(node), childrenOf(other))
+    );
+  });
+
+const blend = (
+  from: readonly LayoutNode[],
+  to: readonly LayoutNode[],
+  progress: number,
+): readonly LayoutNode[] =>
+  to.map((node, index) => {
+    const start = from[index] ?? node;
+    const size =
+      (start.size ?? 0) + ((node.size ?? 0) - (start.size ?? 0)) * progress;
+    const children = childrenOf(node);
+
+    return children.length === 0
+      ? withSize(node, size)
+      : withGroups(
+          withSize(node, size),
+          blend(childrenOf(start), children, progress),
+        );
+  });
+
 /**
  * One node of the tree that VS Code's `vscode.getEditorLayout` and
  * `vscode.setEditorLayout` commands exchange. A node without `groups` is an
@@ -188,4 +244,59 @@ export const withLeafRatio = (input: WithLeafRatioInput): EditorLayout => {
   return path === undefined
     ? layout
     : { ...layout, groups: resizeAt({ path, ratio, siblings: layout.groups }) };
+};
+
+export interface LerpLayoutInput {
+  from: EditorLayout;
+  /** How far along to go, from 0 (from) to 1 (to). */
+  progress: number;
+  to: EditorLayout;
+}
+
+/**
+ * Build a copy of a layout in which one editor group takes the given share of
+ * every split on its way to the root, so it fills that much of the editor
+ * area. The ratio is capped at 0.99, because VS Code mishandles a size of 0;
+ * at that ratio the other groups shrink to the smallest size VS Code allows.
+ *
+ * @param input - The layout, which editor group to grow, and its share.
+ * @returns The focused layout. The input layout is left untouched.
+ */
+export const focusLeaf = (input: WithLeafRatioInput): EditorLayout => {
+  const { layout, leafIndex } = input;
+  const ratio = Math.min(input.ratio, MAX_FOCUS_RATIO);
+  const path = findLeafPath(layout.groups, leafIndex);
+
+  return path === undefined
+    ? layout
+    : { ...layout, groups: focusAt({ path, ratio, siblings: layout.groups }) };
+};
+
+/**
+ * Check that two layouts have the same tree of groups, so that one can be
+ * animated into the other.
+ *
+ * @param left - One layout.
+ * @param right - The other layout.
+ * @returns Whether orientation and nesting match; sizes may differ.
+ */
+export const sameLayoutShape = (
+  left: EditorLayout,
+  right: EditorLayout,
+): boolean =>
+  left.orientation === right.orientation &&
+  sameShape(left.groups, right.groups);
+
+/**
+ * Interpolate every size between two layouts of the same shape.
+ *
+ * @param input - The two layouts and the progress between them.
+ * @returns The layout at that progress, or `to` when the shapes differ.
+ */
+export const lerpLayout = (input: LerpLayoutInput): EditorLayout => {
+  const { from, progress, to } = input;
+
+  return sameLayoutShape(from, to)
+    ? { ...to, groups: blend(from.groups, to.groups, progress) }
+    : to;
 };

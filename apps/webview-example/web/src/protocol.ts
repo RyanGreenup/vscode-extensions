@@ -11,7 +11,7 @@ import { z } from "zod/mini";
 const counterProtocol = defineProtocol({
   // What the extension receives from the page.
   host: {
-    events: { focus: z.object({ focused: z.boolean() }) },
+    events: {},
     requests: {},
   },
   // What the page receives from the extension.
