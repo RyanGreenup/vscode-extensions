@@ -1,9 +1,7 @@
-import solidV2 from "eslint-plugin-solid/configs/v2";
+import { solid } from "@ryangreenup/oxlint-config";
 import { defineConfig } from "oxlint";
 
 export default defineConfig({
-  jsPlugins: ["eslint-plugin-solid"],
-  ignorePatterns: ["**/*.gen.*", "dist"],
-  settings: solidV2.settings,
-  rules: solidV2.rules,
+  extends: [solid],
+  ignorePatterns: ["dist/**"],
 });
