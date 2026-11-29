@@ -1,0 +1,7 @@
+@import "tailwindcss";
+/* Token contract, variants, animations and base styles. */
+@import "../../vendor/design-system/base.css";
+/* The shadcn token values. */
+@import "../../vendor/design-system/themes/shadcn.css";
+
+@source "./";
