@@ -71,6 +71,7 @@ body {
 
 /* The panel is the dialog, so the backdrop has nothing to blur, and a
    backdrop-filter is redrawn on every repaint of what is under it. */
-[data-rs-ranger-backdrop] {
+[data-rs-ranger-backdrop],
+[data-slot="dialog-overlay"] {
   backdrop-filter: none !important;
 }

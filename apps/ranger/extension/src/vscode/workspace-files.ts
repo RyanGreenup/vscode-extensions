@@ -8,7 +8,7 @@
 // which takes well under a millisecond for a small folder. Changes always go
 // through workspace.fs, so other extensions and the trash see them.
 
-import type { Stats } from "node:fs";
+import type { Dirent, Stats } from "node:fs";
 import type { Uri } from "vscode";
 
 import { readdir, stat as statPath } from "node:fs/promises";
@@ -16,6 +16,7 @@ import { join } from "node:path";
 import {
   FileSystemError,
   FileType,
+  RelativePattern,
   Uri as UriClass,
   window,
   workspace,
@@ -25,9 +26,11 @@ import type {
   FileEntry,
   FileStat,
   FileSystemPort,
+  WalkResult,
 } from "../core/file-browser.js";
 import type { FileLocation } from "../core/file-ids.js";
 
+import { excludedNames } from "../core/excludes.js";
 import { parseId } from "../core/file-ids.js";
 
 const toStat = (stat: {
@@ -161,6 +164,68 @@ const removeUri = async (uri: Uri): Promise<void> => {
   await workspace.fs.delete(uri, { recursive: true, useTrash: false });
 };
 
+// The names the finder skips, from the user's exclude settings.
+const skippedNames = (): Set<string> =>
+  excludedNames(
+    ["files.exclude", "search.exclude"].map(
+      (section) =>
+        workspace.getConfiguration().get<Record<string, unknown>>(section) ??
+        {},
+    ),
+  );
+
+const readEntries = async (folder: string): Promise<Dirent[]> => {
+  try {
+    return await readdir(folder, { withFileTypes: true });
+  } catch {
+    // A folder that cannot be read has nothing to find.
+    return [];
+  }
+};
+
+// Walk a local folder with node:fs. It reads each folder once and stats
+// nothing, so a tree of tens of thousands of files takes a fraction of a
+// second. Links are listed, not followed, so a link loop cannot trap it.
+const walkLocal = async (root: string, limit: number): Promise<WalkResult> => {
+  const skip = skippedNames();
+  const files: string[] = [];
+  const state = { truncated: false };
+  const visit = async (folder: string, prefix: string): Promise<void> => {
+    const listed = await readEntries(folder);
+    const entries = listed.filter((entry) => !skip.has(entry.name));
+    const folders: Dirent[] = [];
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        folders.push(entry);
+      } else if (files.length < limit) {
+        files.push(`${prefix}${entry.name}`);
+      } else {
+        state.truncated = true;
+      }
+    }
+    await Promise.all(
+      folders.map((entry) =>
+        visit(join(folder, entry.name), `${prefix}${entry.name}/`),
+      ),
+    );
+  };
+  await visit(root, "");
+  return { files, truncated: state.truncated };
+};
+
+// Walk any file system through VS Code's search, which applies
+// files.exclude itself.
+const walkRemote = async (root: Uri, limit: number): Promise<WalkResult> => {
+  const found = await workspace.findFiles(
+    new RelativePattern(root, "**/*"),
+    undefined,
+    limit + 1,
+  );
+  const base = root.path.endsWith("/") ? root.path : `${root.path}/`;
+  const files = found.map((uri) => uri.path.slice(base.length)).slice(0, limit);
+  return { files, truncated: found.length > limit };
+};
+
 /**
  * Make the file system port for the open workspace.
  *
@@ -196,6 +261,12 @@ const createWorkspaceFiles = (): FileSystemPort => ({
     });
   },
   roots: () => (workspace.workspaceFolders ?? []).map((folder) => folder.name),
+  walk: (folder, limit) => {
+    const uri = locationUri(folder);
+    return uri.scheme === "file"
+      ? walkLocal(uri.fsPath, limit)
+      : walkRemote(uri, limit);
+  },
 });
 
 /**

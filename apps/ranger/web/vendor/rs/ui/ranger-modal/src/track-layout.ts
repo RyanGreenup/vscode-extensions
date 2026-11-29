@@ -5,8 +5,12 @@ import { createMemo, createSignal, onCleanup } from "solid-js";
 /** How many column shares the preview pane takes. */
 const PREVIEW_WIDTH_RATIO = 1.6;
 
-/** The narrowest a column may be, in pixels. */
-const COLUMN_MIN_WIDTH = 220;
+/**
+ * The narrowest a column may be, in pixels. Lowered from 220 for the VS Code
+ * extension, where the user picks the column count with `+` and `-` and the
+ * columns shrink to fit it, as in ranger.
+ */
+const COLUMN_MIN_WIDTH = 120;
 
 interface TrackLayout {
   /** Give this to the element that holds the columns, as its `ref`. */

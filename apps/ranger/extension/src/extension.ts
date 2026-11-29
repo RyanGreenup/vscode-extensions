@@ -9,6 +9,7 @@ import type { Services } from "./commands.js";
 
 import { commandTable } from "./commands.js";
 import { createFileBrowser } from "./core/file-browser.js";
+import { createFileFinder } from "./core/file-finder.js";
 import { createWorkbenchFocuser } from "./vscode/layout.js";
 import { createRangerDialog } from "./vscode/ranger-dialog.js";
 import { createWorkspaceFiles } from "./vscode/workspace-files.js";
@@ -26,10 +27,11 @@ export type ActivationContext = Pick<
  * @param context - The extension context, which owns the registrations.
  */
 export const activate = (context: ActivationContext): void => {
+  const port = createWorkspaceFiles();
   const services: Services = {
     rangerDialog: createRangerDialog({
       extensionUri: context.extensionUri,
-      files: createFileBrowser(createWorkspaceFiles()),
+      files: { ...createFileBrowser(port), ...createFileFinder(port) },
       focuser: createWorkbenchFocuser(),
     }),
   };

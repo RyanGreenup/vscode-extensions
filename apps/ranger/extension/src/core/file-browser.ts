@@ -58,6 +58,18 @@ interface FileSystemPort {
   readonly copy: (from: FileLocation, to: FileLocation) => Promise<void>;
   /** Delete, to the trash where the file system has one. */
   readonly remove: (location: FileLocation) => Promise<void>;
+  /**
+   * Every file below a folder, as "/"-separated paths relative to it. Skips
+   * the folders the user excluded. Stops after `limit` files.
+   */
+  readonly walk: (folder: FileLocation, limit: number) => Promise<WalkResult>;
+}
+
+/** The files a walk found. */
+interface WalkResult {
+  readonly files: readonly string[];
+  /** True when the walk stopped at its limit. */
+  readonly truncated: boolean;
 }
 
 /** Ids of the items to act on, and the folder to put them in. */
@@ -264,8 +276,10 @@ const createFileBrowser = (port: FileSystemPort): FileBrowser => ({
 
 export {
   createFileBrowser,
+  folderAt,
   type FileBrowser,
   type FileEntry,
   type FileStat,
   type FileSystemPort,
+  type WalkResult,
 };

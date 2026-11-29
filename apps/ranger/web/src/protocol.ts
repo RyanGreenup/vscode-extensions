@@ -35,6 +35,13 @@ const nodes = z.array(node);
 const folderId = z.nullable(z.string());
 const ids = z.array(z.string());
 
+/** A file found below a folder, for the finder. */
+const foundFile = z.object({
+  id: z.string(),
+  // The path below the folder that was searched, "/"-separated.
+  path: z.string(),
+});
+
 const rangerProtocol = defineProtocol({
   // What the extension receives from the page.
   host: {
@@ -58,6 +65,15 @@ const rangerProtocol = defineProtocol({
       getChildren: {
         params: z.object({ parentId: folderId }),
         result: nodes,
+      },
+      // Every file below a folder, for the finder. Large trees are cut short,
+      // and folders that files.exclude or search.exclude hide are skipped.
+      listFiles: {
+        params: z.object({ folderId }),
+        result: z.object({
+          files: z.array(foundFile),
+          truncated: z.boolean(),
+        }),
       },
       // The ancestors of a node, top first, without the node itself.
       getPathTo: { params: z.object({ id: z.string() }), result: nodes },
@@ -90,5 +106,13 @@ type FileNode = z.infer<typeof fileNode>;
 type FolderNode = z.infer<typeof folderNode>;
 /** A file or a folder as it crosses the channel. */
 type BrowserNode = z.infer<typeof node>;
+/** A file the finder can match. */
+type FoundFile = z.infer<typeof foundFile>;
 
-export { type BrowserNode, type FileNode, type FolderNode, rangerProtocol };
+export {
+  type BrowserNode,
+  type FileNode,
+  type FolderNode,
+  type FoundFile,
+  rangerProtocol,
+};

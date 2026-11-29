@@ -5,9 +5,12 @@ import assert from "node:assert/strict";
 import { Uri, workspace } from "vscode";
 
 import { createFileBrowser } from "../../src/core/file-browser.js";
+import { createFileFinder } from "../../src/core/file-finder.js";
 import { createWorkspaceFiles } from "../../src/vscode/workspace-files.js";
 
-const browser = createFileBrowser(createWorkspaceFiles());
+const port = createWorkspaceFiles();
+const browser = createFileBrowser(port);
+const finder = createFileFinder(port);
 
 const folderUri = (): Uri => {
   const [folder] = workspace.workspaceFolders ?? [];
@@ -64,10 +67,28 @@ describe("file operations on workspace.fs", () => {
     assert.deepEqual(await childNames("0:docs"), ["b.md"]);
   });
 
+  it("lists every file below a folder for the finder, skipping .git", async () => {
+    await browser.createFolder({ name: ".git", parentId: "0:" });
+    await browser.createFile({ name: "HEAD", parentId: "0:.git" });
+    await browser.createFolder({ name: "deep", parentId: "0:docs" });
+    await browser.createFile({ name: "c.md", parentId: "0:docs/deep" });
+
+    const { files, truncated } = await finder.listFiles({ folderId: "0:" });
+    const paths = files.map((file) => file.path).toSorted();
+
+    assert.equal(truncated, false);
+    assert.deepEqual(paths, [
+      "archive/b copy.md",
+      "docs/b.md",
+      "docs/deep/c.md",
+    ]);
+    assert.ok(files.some((file) => file.id === "0:docs/deep/c.md"));
+  });
+
   it("deletes a folder with what it holds", async () => {
     await browser.remove({ ids: ["0:archive"] });
 
-    assert.deepEqual(await childNames("0:"), ["docs"]);
+    assert.deepEqual(await childNames("0:"), [".git", "docs"]);
     await assert.rejects(async () => {
       await workspace.fs.stat(Uri.joinPath(folderUri(), "archive"));
     });

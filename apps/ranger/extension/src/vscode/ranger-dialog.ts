@@ -16,7 +16,7 @@ import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { commands, Uri, ViewColumn, window, workspace } from "vscode";
 
-import type { FileBrowser } from "../core/file-browser.js";
+import type { PageFiles } from "../core/file-finder.js";
 
 import { pageHtml } from "../core/html.js";
 import { toggleAction } from "../core/toggle.js";
@@ -38,7 +38,7 @@ interface RangerDialog {
 interface RangerDialogOptions {
   readonly extensionUri: Readonly<Uri>;
   /** Answers the page's file requests. */
-  readonly files: FileBrowser;
+  readonly files: PageFiles;
   /** Grows the dialog's editor group while it is open. */
   readonly focuser: LayoutFocuser;
 }
@@ -212,7 +212,7 @@ const endSession = async (
 // Answer every request of the page, and end the dialog when it closes.
 const handlePage = (
   channel: HostChannel<typeof rangerProtocol>,
-  files: FileBrowser,
+  files: PageFiles,
   state: DialogState,
 ): void => {
   channel.handle("copy", files.copy);
@@ -220,6 +220,7 @@ const handlePage = (
   channel.handle("createFolder", files.createFolder);
   channel.handle("getChildren", files.getChildren);
   channel.handle("getPathTo", files.getPathTo);
+  channel.handle("listFiles", files.listFiles);
   channel.handle("move", files.move);
   channel.handle("remove", files.remove);
   channel.handle("rename", files.rename);

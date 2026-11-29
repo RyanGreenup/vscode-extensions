@@ -140,6 +140,16 @@ const createMemoryFiles = (
       await Promise.resolve();
     },
     roots: () => roots,
+    walk: async (folder, limit) => {
+      await Promise.resolve();
+      const files = [...entries]
+        .filter(
+          ([id, stat]) => stat.kind === "file" && isWithin(parseId(id), folder),
+        )
+        .map(([id]) => parseId(id).path.slice(folder.path.length).join("/"))
+        .toSorted((left, right) => left.localeCompare(right));
+      return { files: files.slice(0, limit), truncated: files.length > limit };
+    },
   };
 };
 

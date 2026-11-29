@@ -26,6 +26,8 @@ ones that change files:
 | `y`       | Copy the marked items, or the focused one              |
 | `x`       | Cut the marked items, or the focused one               |
 | `p`       | Paste into the current folder: whichever came last     |
+| `z`       | Find a file below the current folder (see below)       |
+| `+` / `-` | Show one column more / fewer (1 to 8; 3 to start)      |
 
 A copy into the folder it came from gets a free name: `a copy.md`,
 `a copy 2.md`, and so on. A move or rename never overwrites: a name that is
@@ -33,6 +35,44 @@ taken is an error, shown in the browser.
 
 Where the trash cannot take an item (a tmpfs, some network drives), a modal asks
 whether to delete it permanently, as VS Code's explorer does.
+
+## Finding files
+
+`z` opens a finder over every file below the folder the cursor is in, like fzf.
+Type to narrow the list; the best match is first and the matched characters are
+marked.
+
+| Key                                              | Action                       |
+| ------------------------------------------------ | ---------------------------- |
+| `Enter`                                          | Show the file in the browser |
+| `Ctrl+Enter` (or `Shift+Enter`)                  | Open the file in an editor   |
+| `Ctrl+J` / `Ctrl+K`, `Ctrl+N` / `Ctrl+P`, arrows | Move the selection           |
+| `PageDown` / `PageUp`                            | Move the selection ten rows  |
+| `Escape`                                         | Close the finder             |
+
+The matching is a port of fzf's own algorithm (FuzzyMatchV2, with
+`--scheme=path`), so it ranks as fzf does: a match that starts a file or folder
+name, a word after `-`, `_` or `.`, or a camelCase hump scores more, and a run
+of matched characters scores more than scattered ones. Ties go to the path whose
+file name holds the match, then to the shorter path. fzf's extended syntax works
+too:
+
+| Query   | Matches                          |
+| ------- | -------------------------------- |
+| `rdlg`  | fuzzy: r, d, l, g in order       |
+| `a b`   | both terms, in any order         |
+| `'app`  | the exact text `app`             |
+| `^src`  | paths that start with `src`      |
+| `.ts$`  | paths that end with `.ts`        |
+| `!test` | paths that do not contain `test` |
+
+A term is case-sensitive only when it has an upper-case letter (smart case).
+
+The extension lists the files when the finder opens. On a local disk it reads
+each folder once, with no stat per file; elsewhere it uses VS Code's search. It
+skips `.git` and every folder that a `**/name` pattern in `files.exclude` or
+`search.exclude` hides (other glob forms are not applied), and stops at 50,000
+files, which the count marks with a `+`.
 
 ## Workspace folders
 
@@ -68,6 +108,8 @@ The browser should feel instant:
 | `src/commands.ts`               | The command table, checked against `contributes.commands`          |
 | `src/core/file-browser.ts`      | One function per file request of the page, over a `FileSystemPort` |
 | `src/core/file-ids.ts`          | Page ids: `<folder index>:<path below it>`                         |
+| `src/core/file-finder.ts`       | The finder's file list: every file below a folder                  |
+| `src/core/excludes.ts`          | The folder names the finder skips, from the exclude settings       |
 | `src/core/file-names.ts`        | Name checks, free names for copies, size and date labels           |
 | `src/core/html.ts`              | The webview HTML and its content security policy                   |
 | `src/core/toggle.ts`            | What the toggle command does next                                  |

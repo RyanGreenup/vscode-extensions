@@ -30,6 +30,29 @@ The controller has cut (`x`) and paste (`p`), done with the data source's
 last. The built-in paste key is turned off for that, and the footer hints are
 redrawn to show `y x p`.
 
+## Finder and columns
+
+`z` opens the finder (`src/components/finder.tsx`), a dialog above the browser;
+the browser's keys are suppressed while it is open. It asks the extension for
+every file below the current folder (`listFiles`) and matches them in the page:
+
+- `src/finder/scoring.ts`: fzf's scoring constants, character classes and
+  per-position bonuses, with its path scheme.
+- `src/finder/fuzzy.ts`: fzf's FuzzyMatchV2, the scoring table and the walk back
+  that finds the positions to highlight. Scoring shares one table, so ranking
+  allocates nothing per file.
+- `src/finder/query.ts`: the extended syntax (`'exact`, `^prefix`, `suffix$`,
+  `!not`, space-separated terms) and smart case.
+- `src/finder/rank.ts`: ranking with fzf's tiebreaks, and highlights.
+- `src/finder/search.ts`: like fzf, a query that extends the last one searches
+  only the last results.
+
+The finder draws at most 50 results. With about 2,700 files a key press takes 14
+ms on average, layout included.
+
+`src/columns.ts` binds `+` (and `=`) and `-` to the number of columns, from 1 to
+8, passed to the controller as `maxVisibleColumns`.
+
 ## Vendored design system
 
 `vendor/` holds a copy of the nov-14 component library
@@ -42,6 +65,8 @@ The vendored code is not linted here.
 Changes from the upstream copy:
 
 - `@rs/ranger-modal` exposes `clearCut` on the controller.
+- `@rs/ui-ranger-modal`'s `track-layout.ts` lets a column shrink to 120 px (was
+  220), so the column count the user picks wins over the width.
 
 The `@ark-ui/solid` build those packages need is installed from
 `vendor/ark-ui-solid-6.0.0-next.0-solid2.tgz` at the repository root, with the

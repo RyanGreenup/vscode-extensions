@@ -7,9 +7,15 @@ import { onSettled } from "solid-js";
 import type { HostChannel } from "./host";
 
 import { createClipboard } from "./clipboard";
+import { createColumns } from "./columns";
+import { Finder } from "./components/finder";
 import { KeyHints } from "./components/key-hints";
-import { createChannelDataSource } from "./data-source";
-import { runTask } from "./run-task";
+import {
+  createChannelDataSource,
+  createFileOpener,
+  listenForRefresh,
+} from "./data-source";
+import { createFinderControls } from "./finder-controls";
 
 /** How the page starts. */
 interface AppOptions {
@@ -18,10 +24,11 @@ interface AppOptions {
 }
 
 /**
- * Make the page: the ranger browser, always open. The extension shows and
- * hides the panel it lives in, so closing the browser only asks the
- * extension to dismiss the dialog. The channel is fixed for the life of the
- * page, so it is bound here rather than passed as a (reactive) prop.
+ * Make the page: the ranger browser, always open, and the finder above it.
+ * The extension shows and hides the panel they live in, so closing the
+ * browser only asks the extension to dismiss the dialog. The channel is
+ * fixed for the life of the page, so it is bound here rather than passed as
+ * a (reactive) prop.
  *
  * @param channel - The channel to the extension.
  * @param options - The title of the browser.
@@ -32,60 +39,70 @@ const createApp = (channel: HostChannel, options: AppOptions): Component => {
   const clipboard = createClipboard(async (ids, targetId) => {
     await channel.request("copy", { ids: [...ids], targetId });
   });
+  const hints = [
+    ...clipboard.hints,
+    { keys: ["z"], label: "find" },
+    { keys: ["+", "-"], label: "columns" },
+  ];
 
   return () => {
     // Set once the modal has made its controller.
     const held: { controller?: RangerController } = {};
-
-    const openFile = (id: string): void => {
-      runTask(
-        () => channel.request("open", { id }),
-        (message) => {
-          held.controller?.announce(
-            `Could not open the file: ${message}`,
-            "assertive",
-          );
-        },
-      );
-    };
+    const controller = (): RangerController | undefined => held.controller;
+    const columns = createColumns();
+    const openFile = createFileOpener(channel, controller);
+    const finder = createFinderControls({
+      channel,
+      controller,
+      openFile,
+      title: options.title,
+    });
 
     onSettled(() => {
-      // The browser was shown again: files may have changed meanwhile.
-      const stop = channel.on("refresh", () => {
-        runTask(
-          async () => {
-            await held.controller?.invalidateAll();
-          },
-          () => {
-            // A folder that fails to load shows its own error.
-          },
-        );
-      });
+      const stop = listenForRefresh(channel, controller);
       // Handlers are in place: let the extension's queued messages through.
       channel.ready();
       return stop;
     });
 
     return (
-      <RangerModal
-        // The extension shows the panel; a fade on top only adds delay.
-        animate={false}
-        dataSource={dataSource}
-        extraBindings={clipboard.bindings}
-        footerHints={() => <KeyHints hints={clipboard.hints} />}
-        keymap={clipboard.keymap}
-        onClose={() => {
-          channel.send("close");
-        }}
-        onController={(next) => {
-          held.controller = next;
-        }}
-        onOpenNote={(note) => {
-          openFile(note.id);
-        }}
-        open={() => true}
-        title={options.title}
-      />
+      <>
+        <RangerModal
+          // The extension shows the panel; a fade on top only adds delay.
+          animate={false}
+          // The panel is the dialog: fill it, so the columns get the width.
+          class="h-[calc(100svh-2rem)]! sm:max-w-none!"
+          dataSource={dataSource}
+          extraBindings={[
+            ...clipboard.bindings,
+            finder.binding,
+            ...columns.bindings,
+          ]}
+          footerHints={() => <KeyHints hints={hints} />}
+          keymap={clipboard.keymap}
+          maxVisibleColumns={columns.count}
+          onClose={() => {
+            channel.send("close");
+          }}
+          onController={(next) => {
+            held.controller = next;
+          }}
+          onOpenNote={(note) => {
+            openFile(note.id);
+          }}
+          open={() => true}
+          // The finder has the keyboard while it is open.
+          suppressKeys={() => finder.target() !== undefined}
+          title={options.title}
+        />
+        <Finder
+          folderName={finder.target()?.name ?? ""}
+          load={finder.load}
+          onClose={finder.close}
+          onPick={finder.pick}
+          open={finder.target() !== undefined}
+        />
+      </>
     );
   };
 };
