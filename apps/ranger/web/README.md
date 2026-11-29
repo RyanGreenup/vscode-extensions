@@ -65,6 +65,9 @@ The vendored code is not linted here.
 Changes from the upstream copy:
 
 - `@rs/ranger-modal` exposes `clearCut` on the controller.
+- `@rs/ranger-modal` updates loading and error fields in place when refreshing
+  an existing column, keeping its identity and stale items until the fetch
+  completes.
 - `@rs/ui-ranger-modal`'s `track-layout.ts` lets a column shrink to 120 px (was
   220), so the column count the user picks wins over the width.
 

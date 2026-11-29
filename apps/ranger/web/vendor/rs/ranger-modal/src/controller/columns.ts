@@ -144,12 +144,16 @@ function createLoadDepth(deps: FetchDeps): ColumnStore["loadDepth"] {
     const token = (tokens[depth] ?? 0) + 1;
     tokens[depth] = token;
     setColumns((cols) => {
-      const prev = cols.at(depth);
+      const prev = cols[depth];
+      if (prev !== undefined && prev.parentId === parentId) {
+        // Keep both the column and its stale items during a same-folder refetch.
+        prev.loading = true;
+        prev.error = null;
+        return;
+      }
       cols[depth] = {
         parentId,
-        /* Keep stale items visible during a same-folder refetch. */
-        items:
-          prev !== undefined && prev.parentId === parentId ? prev.items : [],
+        items: [],
         loading: true,
         error: null,
       };
