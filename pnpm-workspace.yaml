@@ -114,6 +114,11 @@ patchedDependencies:
   "@zag-js/field@2.0.0-next.4": patches/@zag-js__field@2.0.0-next.4.patch
   "@zag-js/fieldset@2.0.0-next.4": patches/@zag-js__fieldset@2.0.0-next.4.patch
   "@ark-ui/solid": patches/@ark-ui__solid.patch
+  # The toolbar reads live nodes, store proxies and component props as
+  # snapshots, but not inside `untrack`. Each read then reports
+  # STRICT_READ_UNTRACKED in an app with diagnostics on. Remove the patch when
+  # a release reads them untracked.
+  "@solidjs/start-devtools@1.0.1": patches/@solidjs__start-devtools@1.0.1.patch
 
 allowBuilds:
   lefthook: true

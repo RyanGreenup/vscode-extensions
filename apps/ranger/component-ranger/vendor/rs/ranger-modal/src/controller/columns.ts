@@ -22,8 +22,8 @@ interface RangerColumn {
 
 /**
  * Snapshot used to clone a store for a new tab (SPEC item 21): item
- * arrays may be shared by reference because columns are replaced
- * wholesale on refetch, never mutated in place.
+ * arrays may be shared by reference because a load assigns a new array,
+ * never mutates one in place.
  */
 interface ColumnStoreSeed {
   columns: RangerColumn[];
@@ -35,6 +35,7 @@ interface ColumnStore {
   columns: Store<RangerColumn[]>;
   activeDepth: Accessor<number>;
   loadDepth: (depth: number, parentId: string | null) => Promise<void>;
+  prefetch: (depth: number, folderId: string) => void;
   truncateFrom: (depth: number) => void;
   descend: (folderId: string) => void;
   ascend: () => void;
@@ -145,22 +146,95 @@ function createLoadDepth(deps: FetchDeps): ColumnStore["loadDepth"] {
     tokens[depth] = token;
     setColumns((cols) => {
       const prev = cols[depth];
-      if (prev !== undefined && prev.parentId === parentId) {
-        // Keep both the column and its stale items during a same-folder refetch.
-        prev.loading = true;
-        prev.error = null;
+      if (prev === undefined) {
+        cols[depth] = { parentId, items: [], loading: true, error: null };
         return;
       }
-      cols[depth] = {
-        parentId,
-        items: [],
-        loading: true,
-        error: null,
-      };
+      /* Written leaf by leaf, so a refetch of the same folder only wakes
+       * the readers of `loading`, and keeps the column and its stale items
+       * visible. */
+      if (prev.parentId !== parentId) {
+        prev.parentId = parentId;
+        prev.items = [];
+      }
+      prev.loading = true;
+      prev.error = null;
     });
     const request = settle(source.getChildren(parentId), depth, token);
     pending.set(parentId, request);
     await request;
+  };
+}
+
+/**
+ * Creates the prefetch of the folder that the selection rests on.
+ *
+ * It writes nothing until the fetch lands: the preview shows a folder as
+ * loading while its slot holds another folder, so a loading placeholder
+ * would only make the effect that starts a prefetch write the columns it
+ * reads, and wake every reader of the stack a second time in that flush.
+ * @param deps The store parts the prefetch reads and writes.
+ * @returns The `prefetch` action.
+ */
+function createPrefetch(deps: FetchDeps): ColumnStore["prefetch"] {
+  const { source, setColumns, tokens, pending } = deps;
+
+  /* Writes the landed column unless a newer load owns the slot. */
+  const land = (depth: number, token: number, column: RangerColumn): void => {
+    if (tokens[depth] !== token) {
+      return;
+    }
+    setColumns((cols) => {
+      const prev = cols[depth];
+      if (prev === undefined) {
+        cols[depth] = column;
+        return;
+      }
+      prev.parentId = column.parentId;
+      prev.items = column.items;
+      prev.loading = false;
+      prev.error = column.error;
+    });
+  };
+
+  const run = async (
+    depth: number,
+    folderId: string,
+    token: number,
+  ): Promise<void> => {
+    try {
+      const items = await source.getChildren(folderId);
+      land(depth, token, {
+        parentId: folderId,
+        items,
+        loading: false,
+        error: null,
+      });
+    } catch (error) {
+      land(depth, token, {
+        parentId: folderId,
+        items: [],
+        loading: false,
+        error: toErrorMessage(error),
+      });
+    }
+  };
+
+  return (depth, folderId) => {
+    /* The draft is read, not `columns`: a descend in the same task has
+     * queued its columns there. Nothing is written. */
+    let cached = false;
+    setColumns((cols) => {
+      cached = cols[depth]?.parentId === folderId;
+    });
+    if (cached) {
+      return;
+    }
+    const token = (tokens[depth] ?? 0) + 1;
+    tokens[depth] = token;
+    const request = run(depth, folderId, token);
+    pending.set(folderId, request);
+    detach(request);
   };
 }
 
@@ -320,6 +394,7 @@ function createColumnStore(
     columns,
     activeDepth,
     loadDepth,
+    prefetch: createPrefetch(deps),
     truncateFrom: createTruncateFrom(setColumns),
     descend,
     ascend,

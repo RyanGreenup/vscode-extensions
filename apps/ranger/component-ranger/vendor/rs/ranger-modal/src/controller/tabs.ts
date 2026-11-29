@@ -177,6 +177,9 @@ const createStoreFacade = (
   loadDepth: async (depth, parentId) => {
     await activeTab().store.loadDepth(depth, parentId);
   },
+  prefetch: (depth, folderId) => {
+    activeTab().store.prefetch(depth, folderId);
+  },
   truncateFrom: (depth) => {
     activeTab().store.truncateFrom(depth);
   },

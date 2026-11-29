@@ -1,0 +1,166 @@
+diff --git a/dist/chunks/activity-D88h-AVb.js b/dist/chunks/activity-D88h-AVb.js
+index 599d4810bd56bfd9e3250e588c0e819dce581f56..29e33683d93c21f50ac22673f1b54f5b263e56eb 100644
+--- a/dist/chunks/activity-D88h-AVb.js
++++ b/dist/chunks/activity-D88h-AVb.js
+@@ -3707,7 +3707,8 @@ var ValueMemory = class {
+ 				if (run.event.nodeKind !== "memo") continue;
+ 				const node = run.node?.deref();
+ 				if (!node) continue;
+-				const after = previewValue(node._value);
++				// Patched: the value of a memo can be a store proxy. Read it untracked.
++				const after = untrack(() => previewValue(node._value));
+ 				const before = this.lastByNode.get(run.event.nodeId);
+ 				this.lastByNode.set(run.event.nodeId, after);
+ 				if (before !== after) this.deltas.set(run, {
+diff --git a/dist/chunks/format-Cz5qjgOx.js b/dist/chunks/format-Cz5qjgOx.js
+index 373cf5d53f0f557edbcca568c8455f2fd8a432a7..323c54961116c0b638257762138d0db3622d38c0 100644
+--- a/dist/chunks/format-Cz5qjgOx.js
++++ b/dist/chunks/format-Cz5qjgOx.js
+@@ -86,7 +86,8 @@ function readPropValues(owner) {
+ 	if (!props || typeof props !== "object") return [];
+ 	let names;
+ 	try {
+-		names = Object.keys(props);
++		// Patched: listing the keys of a props proxy reads its sources.
++		names = untrack(() => Object.keys(props));
+ 	} catch {
+ 		return [];
+ 	}
+@@ -412,7 +413,12 @@ function rootOf(owner) {
+ * of every owner the hooks reported. That covers owners created before the
+ * panel opened and roots the toolbar does not sit under.
+ */
++// Patched: an inspection read is a snapshot, so it runs untracked. Solid lists
++// store proxies beside the nodes, and component props can be reactive proxies.
+ function snapshotOwnershipTree(options) {
++	return untrack(() => readOwnershipTree(options));
++}
++function readOwnershipTree(options) {
+ 	if (!isOwnershipAvailable()) return EMPTY_TREE;
+ 	const roots = /* @__PURE__ */ new Set();
+ 	if (seedOwner) roots.add(rootOf(seedOwner));
+diff --git a/dist/chunks/registry-CMd4915A.js b/dist/chunks/registry-CMd4915A.js
+index 702499b281f120e62584a8dfc12cf252aa9033bf..c9f9209b450cd4be198033c88b5969befacd6ca5 100644
+--- a/dist/chunks/registry-CMd4915A.js
++++ b/dist/chunks/registry-CMd4915A.js
+@@ -1,4 +1,4 @@
+-import { DEV } from "solid-js";
++import { DEV, untrack } from "solid-js";
+ //#region src/dev-toolbar/dev-hooks.ts
+ /**
+ * Shares one set of dev hooks between every panel.
+@@ -165,10 +165,14 @@ function startReactivityTracking() {
+ */
+ function recordUpdates() {
+ 	if (tracked.size > STATS_LIMIT) return;
+-	for (const ref of tracked) {
+-		const node = ref.deref();
+-		if (node) statsOf(node);
+-	}
++	// Patched: an inspection read is a snapshot, so it runs untracked. Solid lists
++	// store proxies beside the nodes, and component props can be reactive proxies.
++	untrack(() => {
++		for (const ref of tracked) {
++			const node = ref.deref();
++			if (node) statsOf(node);
++		}
++	});
+ }
+ /** Drops one watcher. Stops listening once nothing watches any more. */
+ function release() {
+@@ -350,7 +354,12 @@ function collectOwnerTree(owner, out) {
+ * nodes created before the toolbar started watching still show up when they are
+ * connected to something known.
+ */
++// Patched: an inspection read is a snapshot, so it runs untracked. Solid lists
++// store proxies beside the nodes, and component props can be reactive proxies.
+ function snapshotReactivityGraph(options) {
++	return untrack(() => readReactivityGraph(options));
++}
++function readReactivityGraph(options) {
+ 	if (!isReactivityAvailable()) return EMPTY_GRAPH;
+ 	const includeDisposed = options?.includeDisposed ?? false;
+ 	const queue = [];
+diff --git a/dist/server-chunks/activity-C3QMa5y1.js b/dist/server-chunks/activity-C3QMa5y1.js
+index d048e169b2beaa30618eab09d05fa95e6b0559b1..03368b319eb5c98d584d3a2c9a55679a42db4e4e 100644
+--- a/dist/server-chunks/activity-C3QMa5y1.js
++++ b/dist/server-chunks/activity-C3QMa5y1.js
+@@ -6782,7 +6782,8 @@ var ValueMemory = class {
+ 				if (run.event.nodeKind !== "memo") continue;
+ 				const node = run.node?.deref();
+ 				if (!node) continue;
+-				const after = previewValue(node._value);
++				// Patched: the value of a memo can be a store proxy. Read it untracked.
++				const after = untrack(() => previewValue(node._value));
+ 				const before = this.lastByNode.get(run.event.nodeId);
+ 				this.lastByNode.set(run.event.nodeId, after);
+ 				if (before !== after) this.deltas.set(run, {
+diff --git a/dist/server-chunks/format-Cz5qjgOx.js b/dist/server-chunks/format-Cz5qjgOx.js
+index 373cf5d53f0f557edbcca568c8455f2fd8a432a7..323c54961116c0b638257762138d0db3622d38c0 100644
+--- a/dist/server-chunks/format-Cz5qjgOx.js
++++ b/dist/server-chunks/format-Cz5qjgOx.js
+@@ -86,7 +86,8 @@ function readPropValues(owner) {
+ 	if (!props || typeof props !== "object") return [];
+ 	let names;
+ 	try {
+-		names = Object.keys(props);
++		// Patched: listing the keys of a props proxy reads its sources.
++		names = untrack(() => Object.keys(props));
+ 	} catch {
+ 		return [];
+ 	}
+@@ -412,7 +413,12 @@ function rootOf(owner) {
+ * of every owner the hooks reported. That covers owners created before the
+ * panel opened and roots the toolbar does not sit under.
+ */
++// Patched: an inspection read is a snapshot, so it runs untracked. Solid lists
++// store proxies beside the nodes, and component props can be reactive proxies.
+ function snapshotOwnershipTree(options) {
++	return untrack(() => readOwnershipTree(options));
++}
++function readOwnershipTree(options) {
+ 	if (!isOwnershipAvailable()) return EMPTY_TREE;
+ 	const roots = /* @__PURE__ */ new Set();
+ 	if (seedOwner) roots.add(rootOf(seedOwner));
+diff --git a/dist/server-chunks/registry-CMd4915A.js b/dist/server-chunks/registry-CMd4915A.js
+index 702499b281f120e62584a8dfc12cf252aa9033bf..c9f9209b450cd4be198033c88b5969befacd6ca5 100644
+--- a/dist/server-chunks/registry-CMd4915A.js
++++ b/dist/server-chunks/registry-CMd4915A.js
+@@ -1,4 +1,4 @@
+-import { DEV } from "solid-js";
++import { DEV, untrack } from "solid-js";
+ //#region src/dev-toolbar/dev-hooks.ts
+ /**
+ * Shares one set of dev hooks between every panel.
+@@ -165,10 +165,14 @@ function startReactivityTracking() {
+ */
+ function recordUpdates() {
+ 	if (tracked.size > STATS_LIMIT) return;
+-	for (const ref of tracked) {
+-		const node = ref.deref();
+-		if (node) statsOf(node);
+-	}
++	// Patched: an inspection read is a snapshot, so it runs untracked. Solid lists
++	// store proxies beside the nodes, and component props can be reactive proxies.
++	untrack(() => {
++		for (const ref of tracked) {
++			const node = ref.deref();
++			if (node) statsOf(node);
++		}
++	});
+ }
+ /** Drops one watcher. Stops listening once nothing watches any more. */
+ function release() {
+@@ -350,7 +354,12 @@ function collectOwnerTree(owner, out) {
+ * nodes created before the toolbar started watching still show up when they are
+ * connected to something known.
+ */
++// Patched: an inspection read is a snapshot, so it runs untracked. Solid lists
++// store proxies beside the nodes, and component props can be reactive proxies.
+ function snapshotReactivityGraph(options) {
++	return untrack(() => readReactivityGraph(options));
++}
++function readReactivityGraph(options) {
+ 	if (!isReactivityAvailable()) return EMPTY_GRAPH;
+ 	const includeDisposed = options?.includeDisposed ?? false;
+ 	const queue = [];

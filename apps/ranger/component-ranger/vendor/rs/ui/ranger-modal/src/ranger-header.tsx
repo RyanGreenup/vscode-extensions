@@ -39,7 +39,8 @@ const RangerBreadcrumb = (
     data-part="breadcrumb"
   >
     <BreadcrumbList class="flex-nowrap gap-0.5 text-xs sm:gap-0.5">
-      <For each={props.path}>
+      {/* Keyed by id: a reload hands back new objects for the same folders */}
+      <For each={props.path} keyed={(segment) => segment.id}>
         {(segment, index) => (
           <>
             <Show when={index() > 0}>
@@ -59,7 +60,7 @@ const RangerBreadcrumb = (
                 size="xs"
                 variant="ghost"
               >
-                {segment.name}
+                {segment().name}
               </Button>
             </BreadcrumbItem>
           </>

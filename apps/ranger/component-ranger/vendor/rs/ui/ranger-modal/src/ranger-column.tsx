@@ -72,18 +72,20 @@ const RangerColumnHead = (
 const RangerColumnRows = (
   props: RangerColumnProps & { listbox: boolean },
 ): JSX.Element => (
-  <For each={props.items}>
+  // Keyed by id: a reload, or another tab, hands back new objects for the
+  // same notes, and identity keys would rebuild every row
+  <For each={props.items} keyed={(row) => row.id}>
     {(item) => (
       <Show
         fallback={
           <RangerRow
             icons={props.icons}
-            isActive={() => item.id === props.activeId}
+            isActive={() => item().id === props.activeId}
             isCurrent={props.isCurrent}
-            isCut={() => props.cutIds().has(item.id)}
-            isMarked={() => props.marked().has(item.id)}
-            isRenaming={() => props.renameId() === item.id}
-            item={item}
+            isCut={() => props.cutIds().has(item().id)}
+            isMarked={() => props.marked().has(item().id)}
+            isRenaming={() => props.renameId() === item().id}
+            item={item()}
             listbox={props.listbox}
             onActivate={props.handlers.onActivate}
             onContextOpen={props.handlers.onContextOpen}
@@ -91,11 +93,11 @@ const RangerColumnRows = (
             onRename={props.handlers.onRename}
           />
         }
-        when={props.isCurrent && props.confirmDeleteId() === item.id}
+        when={props.isCurrent && props.confirmDeleteId() === item().id}
       >
         <RangerConfirmDelete
           icons={props.icons}
-          name={item.name}
+          name={item().name}
           onCancel={props.handlers.onCancelDelete}
           onConfirm={props.handlers.onConfirmDelete}
         />

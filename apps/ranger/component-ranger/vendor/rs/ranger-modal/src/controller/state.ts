@@ -8,7 +8,6 @@ import type { RangerSignals } from "./signals";
 
 import { isFolder, sortNodes } from "../types";
 import { PATH_DEPTH_MIN } from "./constants";
-import { detach } from "./helpers";
 
 /* Root placeholder while a reveal rebuilds the column stack. */
 const EMPTY_ROOT_COLUMN: RangerColumn = {
@@ -240,22 +239,24 @@ function createDerivedState(
    * items 13 and 21): scoped there, a tab switch cannot fire it. */
 
   createEffect(
-    /* The folder to prefetch and the depth it loads into, or null. */
+    /* The folder to prefetch and the depth it loads into, or null. The
+     * columns are not read here: `prefetch` skips a folder that is already
+     * in its slot, and it writes the slot only when the fetch lands, so the
+     * effect never feeds on its own write. */
     () => {
       const node = selection.selectedNode();
       if (node === undefined || !isFolder(node)) {
         return null;
       }
-      const depth = store.activeDepth() + PATH_DEPTH_MIN;
-      const next = store.columns.at(depth);
-      if (next !== undefined && next.parentId === node.id) {
-        return null;
-      }
-      return { depth, folderId: node.id, target: activeStore() };
+      return {
+        depth: store.activeDepth() + PATH_DEPTH_MIN,
+        folderId: node.id,
+        target: activeStore(),
+      };
     },
-    (prefetch) => {
-      if (prefetch !== null) {
-        detach(prefetch.target.loadDepth(prefetch.depth, prefetch.folderId));
+    (next) => {
+      if (next !== null) {
+        next.target.prefetch(next.depth, next.folderId);
       }
     },
   );

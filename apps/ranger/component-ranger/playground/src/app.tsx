@@ -8,6 +8,8 @@ import { RangerModal } from "../../src";
 import { createMockDataSource } from "../../vendor/rs/ranger-modal/src/testing";
 import { Button } from "../../vendor/rs/ui/button/src";
 import { createFixture } from "./fixture";
+// oxlint-disable-next-line import/no-unassigned-import
+import "./style.css";
 
 /** Random latency so the loading states are visible. */
 const LATENCY_MIN_MS = 80;
@@ -75,4 +77,6 @@ const App: Component = () => {
   );
 };
 
-export { App };
+// Start mode imports the root component by its default export.
+// oxlint-disable-next-line import/no-default-export
+export default App;
