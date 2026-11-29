@@ -148,6 +148,16 @@
         "key": "p",
         "command": "filesExplorer.paste",
         "when": "filesExplorerFocus && !inputFocus"
+      },
+      {
+        "key": "j",
+        "command": "list.focusDown",
+        "when": "listFocus && !inputFocus"
+      },
+      {
+        "key": "k",
+        "command": "list.focusUp",
+        "when": "listFocus && !inputFocus"
       }
     ]
   },

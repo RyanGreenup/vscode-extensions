@@ -23,7 +23,7 @@ export default defineConfig({
     },
     target: "es2022",
   },
-  plugins: [solid(), tailwindcss()],
+  plugins: [solid({ diagnostics: true }), tailwindcss()],
   resolve: {
     alias: [
       {

@@ -78,6 +78,16 @@ zag-js patches under `patches/` (see `pnpm-workspace.yaml`).
 sets the theme tokens from VS Code's `--vscode-*` colour variables, so the
 browser follows the editor's colour theme.
 
+## Solid DevTools
+
+Run `pnpm --filter @ryangreenup/ranger-web dev` and open the URL Vite prints.
+Click the grip at the bottom of the page or press `Alt+Shift+D` to inspect
+runtime issues, activity, and the reactive graph. The dev server also exposes
+`GET /__solid/diagnostics` for diagnostics bridge status.
+
+Neither the toolbar nor the diagnostics bridge ships in the VS Code webview
+build.
+
 ## Scripts
 
 ```sh

@@ -1,3 +1,4 @@
+import { DevToolbar } from "@solidjs/start-devtools";
 import { render } from "@solidjs/web";
 
 import { createApp } from "./app";
@@ -12,5 +13,15 @@ const App = createApp(acquireChannel(), {
 });
 const root = document.querySelector("#root");
 if (root !== null) {
-  render(() => <App />, root);
+  render(
+    () =>
+      import.meta.env.DEV ? (
+        <DevToolbar>
+          <App />
+        </DevToolbar>
+      ) : (
+        <App />
+      ),
+    root,
+  );
 }

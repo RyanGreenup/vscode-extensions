@@ -182,6 +182,12 @@ catalogs:
     '@oxlint/plugins':
       specifier: ^1.89.0
       version: 1.95.0
+    '@solidjs/diagnostics':
+      specifier: ^2.0.4
+      version: 2.0.4
+    '@solidjs/start-devtools':
+      specifier: ^1.0.1
+      version: 1.0.1
     '@solidjs/testing-library':
       specifier: ^1.0.0-rc.2
       version: 1.0.0-rc.2
@@ -541,6 +547,12 @@ importers:
       '@ryangreenup/typescript-config':
         specifier: workspace:*
         version: link:../../../packages/typescript_config
+      '@solidjs/diagnostics':
+        specifier: 'catalog:'
+        version: 2.0.4(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(vitest@5.1.2)
+      '@solidjs/start-devtools':
+        specifier: 'catalog:'
+        version: 1.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
       '@solidjs/testing-library':
         specifier: 'catalog:'
         version: 1.0.0-rc.2(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
@@ -8697,7 +8709,7 @@ snapshots:
       '@solidjs/web': 2.0.4(solid-js@2.0.4)
       solid-js: 2.0.4
     optionalDependencies:
-      vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   '@solidjs/meta@0.29.8(solid-js@2.0.4)':
     dependencies:

@@ -61,6 +61,8 @@ catalog:
   vitest: ^5.0.4
   dependency-cruiser: ^18.7.0
   # SolidJS 2 toolchain, used by apps/webview-example/web.
+  "@solidjs/diagnostics": ^2.0.4
+  "@solidjs/start-devtools": ^1.0.1
   "@solidjs/testing-library": ^1.0.0-rc.2
   "@solidjs/vite-plugin": ^3.0.1
   "@solidjs/web": ^2.0.4
