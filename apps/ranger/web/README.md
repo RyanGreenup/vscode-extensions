@@ -53,27 +53,12 @@ ms on average, layout included.
 `src/columns.ts` binds `+` (and `=`) and `-` to the number of columns, from 1 to
 8, passed to the controller as `maxVisibleColumns`.
 
-## Vendored design system
+## Ranger component
 
-`vendor/` holds a copy of the nov-14 component library
-(`component-libraries/nov-14`): the headless controller `@rs/ranger-modal`, the
-view `@rs/ui-ranger-modal`, the `@rs/ui-*` packages the view is built from, and
-the `@rs/design-system` CSS (with only the `shadcn` theme). `vite.config.ts`
-aliases and `tsconfig.json` paths resolve the `@rs/*` imports to these sources.
-The vendored code is not linted here.
-
-Changes from the upstream copy:
-
-- `@rs/ranger-modal` exposes `clearCut` on the controller.
-- `@rs/ranger-modal` updates loading and error fields in place when refreshing
-  an existing column, keeping its identity and stale items until the fetch
-  completes.
-- `@rs/ui-ranger-modal`'s `track-layout.ts` lets a column shrink to 120 px (was
-  220), so the column count the user picks wins over the width.
-
-The `@ark-ui/solid` build those packages need is installed from
-`vendor/ark-ui-solid-6.0.0-next.0-solid2.tgz` at the repository root, with the
-zag-js patches under `patches/` (see `pnpm-workspace.yaml`).
+The modal, controller and Tailwind design system live in
+[`@ryangreenup/component-ranger`](../component-ranger/README.md). This app
+connects the component to the extension and adds the finder and clipboard
+bindings.
 
 ## Theme
 
@@ -84,6 +69,10 @@ browser follows the editor's colour theme.
 ## Solid DevTools
 
 Run `pnpm --filter @ryangreenup/ranger-web dev` and open the URL Vite prints.
+The standalone page browses Ranger's own `.tsx` files as a read-only preview.
+Folder navigation and the finder work without VS Code; opening or modifying
+files requires the extension.
+
 Click the grip at the bottom of the page or press `Alt+Shift+D` to inspect
 runtime issues, activity, and the reactive graph. The dev server also exposes
 `GET /__solid/diagnostics` for diagnostics bridge status.

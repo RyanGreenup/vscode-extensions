@@ -1,0 +1,56 @@
+{
+  "name": "@ryangreenup/component-ranger",
+  "version": "0.0.1",
+  "private": true,
+  "description": "SolidJS ranger-style file browser and headless controller",
+  "license": "MIT",
+  "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
+  "files": [
+    "dist",
+    "src",
+    "vendor"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "solid": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./base.css": "./vendor/design-system/base.css",
+    "./shadcn.css": "./vendor/design-system/themes/shadcn.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "check-types": "tsgo --skipLibCheck --noEmit",
+    "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check ."
+  },
+  "dependencies": {
+    "@ark-ui/solid": "catalog:",
+    "@lucide/solid": "catalog:",
+    "cn": "catalog:",
+    "tailwind-variants": "catalog:"
+  },
+  "devDependencies": {
+    "@ryangreenup/oxlint-config": "workspace:*",
+    "@ryangreenup/typescript-config": "workspace:*",
+    "@solidjs/vite-plugin": "catalog:",
+    "@solidjs/web": "catalog:",
+    "@types/node": "catalog:",
+    "@typescript/native-preview": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "solid-js": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
+  }
+}

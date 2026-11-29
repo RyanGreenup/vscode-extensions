@@ -1,7 +1,10 @@
 // What the page does around the finder: `z` opens it on the folder the
 // cursor is in, and a pick reveals the file in the browser or opens it.
 
-import type { ExtraBinding, RangerController } from "@rs/ranger-modal";
+import type {
+  ExtraBinding,
+  RangerController,
+} from "@ryangreenup/component-ranger";
 import type { Accessor } from "solid-js";
 
 import { createSignal } from "solid-js";

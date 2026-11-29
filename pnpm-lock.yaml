@@ -459,6 +459,58 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  apps/ranger/component-ranger:
+    dependencies:
+      '@ark-ui/solid':
+        specifier: file:../../../vendor/ark-ui-solid-6.0.0-next.0-solid2.tgz
+        version: file:vendor/ark-ui-solid-6.0.0-next.0-solid2.tgz(patch_hash=2ad06a6367f6a23dfc93de8fb2c1301fc8b1008d19b03b2417556e435ff0598e)(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
+      '@lucide/solid':
+        specifier: 'catalog:'
+        version: 1.78.0(solid-js@2.0.4)
+      cn:
+        specifier: 'catalog:'
+        version: 0.5.2
+      tailwind-variants:
+        specifier: 'catalog:'
+        version: 4.0.2
+    devDependencies:
+      '@ryangreenup/oxlint-config':
+        specifier: workspace:*
+        version: link:../../../packages/oxlint-config
+      '@ryangreenup/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/typescript_config
+      '@solidjs/vite-plugin':
+        specifier: 'catalog:'
+        version: 3.0.1(@babel/core@7.29.13(supports-color@10.2.2))(@solidjs/start-devtools@1.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4))(@solidjs/web@2.0.4(solid-js@2.0.4))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@5.1.2))(solid-js@2.0.4)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.4(solid-js@2.0.4)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@typescript/native-preview':
+        specifier: 'catalog:'
+        version: 7.0.0-dev.20260707.2
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.72.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.95.0(oxlint-tsgolint@7.0.2008)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.0.2008
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.4
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+
   apps/ranger/extension:
     dependencies:
       '@ryangreenup/editor-layout':
@@ -516,27 +568,18 @@ importers:
 
   apps/ranger/web:
     dependencies:
-      '@ark-ui/solid':
-        specifier: file:../../../vendor/ark-ui-solid-6.0.0-next.0-solid2.tgz
-        version: file:vendor/ark-ui-solid-6.0.0-next.0-solid2.tgz(patch_hash=2ad06a6367f6a23dfc93de8fb2c1301fc8b1008d19b03b2417556e435ff0598e)(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
-      '@lucide/solid':
-        specifier: 'catalog:'
-        version: 1.78.0(solid-js@2.0.4)
+      '@ryangreenup/component-ranger':
+        specifier: workspace:*
+        version: link:../component-ranger
       '@ryangreenup/webview-channel':
         specifier: workspace:*
         version: link:../../../packages/webview-channel
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
-      cn:
-        specifier: 'catalog:'
-        version: 0.5.2
       solid-js:
         specifier: 'catalog:'
         version: 2.0.4
-      tailwind-variants:
-        specifier: 'catalog:'
-        version: 4.0.2
       zod:
         specifier: 'catalog:'
         version: 4.6.7

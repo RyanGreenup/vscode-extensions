@@ -13,9 +13,9 @@ import type {
   RangerHint,
   RangerKeymap,
   VaultNode,
-} from "@rs/ranger-modal";
+} from "@ryangreenup/component-ranger";
 
-import { buildHints, DEFAULT_KEYMAP } from "@rs/ranger-modal";
+import { buildHints, DEFAULT_KEYMAP } from "@ryangreenup/component-ranger";
 
 import { runTask } from "./run-task";
 

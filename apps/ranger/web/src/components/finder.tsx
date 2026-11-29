@@ -7,7 +7,7 @@
 
 import type { JSX } from "@solidjs/web";
 
-import { Dialog, DialogContent } from "@rs/ui-dialog";
+import { Dialog, DialogContent } from "@ryangreenup/component-ranger";
 import { createEffect, createUniqueId, For, Show } from "solid-js";
 
 import type { FoundFile } from "../protocol";

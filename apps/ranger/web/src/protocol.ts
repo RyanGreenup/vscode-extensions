@@ -13,7 +13,7 @@
 import { defineProtocol } from "@ryangreenup/webview-channel";
 import { z } from "zod/mini";
 
-/** A file. The fields match VaultNote of @rs/ranger-modal. */
+/** A file. The fields match the component package's VaultNote. */
 const fileNode = z.object({
   id: z.string(),
   kind: z.literal("note"),
@@ -23,7 +23,7 @@ const fileNode = z.object({
   updated: z.string(),
 });
 
-/** A folder. The fields match VaultFolder of @rs/ranger-modal. */
+/** A folder. The fields match the component package's VaultFolder. */
 const folderNode = z.object({
   id: z.string(),
   kind: z.literal("folder"),

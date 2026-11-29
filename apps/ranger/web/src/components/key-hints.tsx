@@ -1,7 +1,7 @@
-import type { RangerHint } from "@rs/ranger-modal";
+import type { RangerHint } from "@ryangreenup/component-ranger";
 import type { JSX } from "@solidjs/web";
 
-import { Kbd, KbdGroup } from "@rs/ui-kbd";
+import { Kbd, KbdGroup } from "@ryangreenup/component-ranger";
 import { For } from "solid-js";
 
 /** The hints to show, in order. */

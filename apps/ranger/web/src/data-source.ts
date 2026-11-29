@@ -1,7 +1,10 @@
 // The ranger controller's data source, answered by the extension. Each call
 // is one channel request; the extension does the file system work.
 
-import type { RangerController, RangerDataSource } from "@rs/ranger-modal";
+import type {
+  RangerController,
+  RangerDataSource,
+} from "@ryangreenup/component-ranger";
 
 import type { HostChannel } from "./host";
 

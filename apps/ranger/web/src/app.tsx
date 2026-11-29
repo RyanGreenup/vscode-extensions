@@ -1,7 +1,7 @@
-import type { RangerController } from "@rs/ranger-modal";
+import type { RangerController } from "@ryangreenup/component-ranger";
 import type { Component } from "solid-js";
 
-import { RangerModal } from "@rs/ui-ranger-modal";
+import { RangerModal } from "@ryangreenup/component-ranger";
 import { onSettled } from "solid-js";
 
 import type { HostChannel } from "./host";

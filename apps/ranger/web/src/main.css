@@ -1,13 +1,8 @@
 @import "tailwindcss";
 /* Token contract, variants, animations and base styles. */
-@import "../vendor/design-system/base.css";
+@import "@ryangreenup/component-ranger/base.css";
 /* The token values the vscode block below does not set. */
-@import "../vendor/design-system/themes/shadcn.css";
-
-/* The design system lives in vendor/, which Tailwind's automatic source
-   detection already scans; this keeps it scanned if that folder is ever
-   ignored. */
-@source "../vendor";
+@import "@ryangreenup/component-ranger/shadcn.css";
 
 /* Follow the VS Code colour theme. The --vscode-* variables are set on the
    webview's html element by VS Code; under `vite dev` they are unset and the

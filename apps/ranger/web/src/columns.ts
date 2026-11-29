@@ -2,7 +2,7 @@
 // ranger. The controller reads the count through an accessor, so a change
 // redraws the columns at once.
 
-import type { ExtraBinding } from "@rs/ranger-modal";
+import type { ExtraBinding } from "@ryangreenup/component-ranger";
 import type { Accessor } from "solid-js";
 
 import { createSignal } from "solid-js";

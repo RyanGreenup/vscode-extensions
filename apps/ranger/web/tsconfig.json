@@ -8,13 +8,7 @@
     "isolatedDeclarations": false,
     // The vendored controller uses Array#findLast and a NodeJS timer type.
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "node"],
-    // The vendored design system packages; vite.config.ts has the same
-    // aliases for the bundler.
-    "paths": {
-      "@rs/ranger-modal": ["./vendor/rs/ranger-modal/src/index.ts"],
-      "@rs/ui-*": ["./vendor/rs/ui/*/src/index.ts"]
-    }
+    "types": ["vite/client", "node"]
   },
   "include": ["src"]
 }

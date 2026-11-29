@@ -19,13 +19,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ark-ui/solid": "catalog:",
-    "@lucide/solid": "catalog:",
+    "@ryangreenup/component-ranger": "workspace:*",
     "@ryangreenup/webview-channel": "workspace:*",
     "@solidjs/web": "catalog:",
-    "cn": "catalog:",
     "solid-js": "catalog:",
-    "tailwind-variants": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

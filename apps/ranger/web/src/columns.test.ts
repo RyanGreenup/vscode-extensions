@@ -1,4 +1,7 @@
-import type { RangerController, RangerKeyContext } from "@rs/ranger-modal";
+import type {
+  RangerController,
+  RangerKeyContext,
+} from "@ryangreenup/component-ranger";
 
 import { createRoot, flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
