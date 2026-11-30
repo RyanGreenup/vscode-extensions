@@ -4,7 +4,8 @@
 // The vscode-extension generator scaffolds apps/<name>/ with the same layout as
 // apps/vscode-extension-template: a pure library (lib), an optional citty CLI
 // (cli), and the VS Code extension (extension). Afterwards it adds the
-// extension to the root test:e2e filter, installs, and formats the new files.
+// extension to the root test:e2e filter, installs, syncs the extension pack
+// (apps/extension-pack) so it lists the new extension, and formats the files.
 
 import type { PlopTypes } from "@turbo/gen";
 
@@ -156,6 +157,14 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
           const root = plop.getDestBasePath();
           const name = isExtensionAnswers(data) ? data.name : "";
           execFileSync("pnpm", ["install"], { cwd: root, stdio: "inherit" });
+          // The extension pack lists every workspace extension, and its lint
+          // fails while the new one is missing. Its sync reads `pnpm list`,
+          // so it has to run after the install.
+          execFileSync(
+            "node",
+            ["apps/extension-pack/scripts/sync-extension-pack.mjs"],
+            { cwd: root, stdio: "inherit" },
+          );
           execFileSync(
             "pnpm",
             [
@@ -165,12 +174,13 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
               "packages/oxlint-config/oxfmt.json",
               "--write",
               `apps/${name}`,
+              "apps/extension-pack/package.json",
               "package.json",
             ],
             { cwd: root, stdio: "inherit" },
           );
 
-          return `Installed and formatted apps/${name}. Next: pnpm turbo run build lint check-types test --filter='./apps/${name}/*'`;
+          return `Installed, added to the extension pack, and formatted apps/${name}. Next: pnpm turbo run build lint check-types test --filter='./apps/${name}/*'`;
         },
       );
 
