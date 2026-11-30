@@ -16,6 +16,12 @@ import {
 } from "../../item/src";
 import { RangerNameInput } from "./ranger-name-input";
 
+/**
+ * Whether a note row shows its size and the time it was last updated.
+ * Folders keep their chevron either way.
+ */
+const SHOW_NOTE_META = false;
+
 /** A row takes the selection only after the pointer rests on it this long. */
 const HOVER_INTENT_MS = 30;
 
@@ -83,12 +89,12 @@ const RangerRowMeta = (props: RangerRowMetaProps): JSX.Element => (
       when={isFolder(props.item) ? undefined : props.item}
     >
       {(note) => (
-        <>
+        <Show when={SHOW_NOTE_META}>
           <span>{note().size}</span>
           <Show when={props.isCurrent}>
             <span class="min-w-16 text-end">{note().updated}</span>
           </Show>
-        </>
+        </Show>
       )}
     </Show>
   </ItemActions>
