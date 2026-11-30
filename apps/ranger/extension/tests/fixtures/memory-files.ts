@@ -35,11 +35,13 @@ const isChild = (location: FileLocation, folder: FileLocation): boolean =>
  *
  * @param roots - The workspace folder names.
  * @param tree - The ids to create; an id that ends in "/" is a folder.
+ * @param texts - The text of some files, by id. Other files are empty.
  * @returns The port.
  */
 const createMemoryFiles = (
   roots: readonly string[],
   tree: Tree,
+  texts: Readonly<Record<string, string>> = {},
 ): MemoryFiles => {
   const entries = new Map<string, FileStat>();
   for (const [index, entry] of tree.entries()) {
@@ -127,6 +129,14 @@ const createMemoryFiles = (
           name: nameOf(parseId(id)) ?? "",
           size: stat.size,
         }));
+    },
+    read: async (file, limit) => {
+      requireFound(file);
+      await Promise.resolve();
+      const id = formatId(file);
+      return entries.get(id)?.kind === "folder"
+        ? undefined
+        : new TextEncoder().encode(texts[id] ?? "").subarray(0, limit);
     },
     remove: async (location) => {
       requireFound(location);

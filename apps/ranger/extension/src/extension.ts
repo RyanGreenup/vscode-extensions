@@ -10,6 +10,7 @@ import type { Services } from "./commands.js";
 import { commandTable } from "./commands.js";
 import { createFileBrowser } from "./core/file-browser.js";
 import { createFileFinder } from "./core/file-finder.js";
+import { createFilePreview } from "./core/file-preview.js";
 import { createRangerDialog } from "./vscode/ranger-dialog.js";
 import { createWorkspaceFiles } from "./vscode/workspace-files.js";
 
@@ -30,7 +31,11 @@ export const activate = (context: ActivationContext): void => {
   const services: Services = {
     rangerDialog: createRangerDialog({
       extensionUri: context.extensionUri,
-      files: { ...createFileBrowser(port), ...createFileFinder(port) },
+      files: {
+        ...createFileBrowser(port),
+        ...createFileFinder(port),
+        ...createFilePreview(port),
+      },
     }),
   };
   const registrations = Object.entries(commandTable).map(([id, factory]) =>

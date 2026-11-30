@@ -45,6 +45,8 @@ interface RangerController
   reveal: RevealAction;
   maxVisibleColumns: () => number;
   can: MutationCapabilities;
+  /** Reads the text of a note, when the data source can. */
+  readFile: ((id: string) => Promise<string | undefined>) | undefined;
   tabsEnabled: boolean;
   keymap: ResolvedKeymap["resolved"];
   /** Asks the host to close the modal (the `onClose` option). */

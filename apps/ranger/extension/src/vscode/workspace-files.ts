@@ -11,7 +11,7 @@
 import type { Dirent, Stats } from "node:fs";
 import type { Uri } from "vscode";
 
-import { readdir, stat as statPath } from "node:fs/promises";
+import { open, readdir, stat as statPath } from "node:fs/promises";
 import { join } from "node:path";
 import {
   FileSystemError,
@@ -124,6 +124,43 @@ const statEntry = async (
   } catch {
     return { name, ...toStat({ mtime: 0, size: 0, type }) };
   }
+};
+
+// The first bytes of a file on the local disk, without reading the rest.
+const readLocal = async (
+  path: string,
+  limit: number,
+): Promise<Uint8Array | undefined> => {
+  const found = await statPath(path);
+  if (found.isDirectory()) {
+    return undefined;
+  }
+  const handle = await open(path, "r");
+  try {
+    const buffer = new Uint8Array(limit);
+    const { bytesRead } = await handle.read(buffer, 0, limit, 0);
+    return buffer.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+};
+
+// The largest file readRemote reads whole to show its start.
+const MAX_REMOTE_READ_BYTES = 4_194_304;
+
+// The first bytes of a file of any file system. workspace.fs reads whole
+// files only, so the file is read and then cut; a larger file than
+// MAX_REMOTE_READ_BYTES is not read at all.
+const readRemote = async (
+  uri: Uri,
+  limit: number,
+): Promise<Uint8Array | undefined> => {
+  const stat = toStat(await workspace.fs.stat(uri));
+  if (stat.kind === "folder" || stat.size > MAX_REMOTE_READ_BYTES) {
+    return undefined;
+  }
+  const bytes = await workspace.fs.readFile(uri);
+  return bytes.subarray(0, limit);
 };
 
 // List a folder of any file system, through workspace.fs.
@@ -251,6 +288,12 @@ const createWorkspaceFiles = (): FileSystemPort => ({
   list: (folder) => {
     const uri = locationUri(folder);
     return uri.scheme === "file" ? listLocal(uri.fsPath) : listRemote(uri);
+  },
+  read: (file, limit) => {
+    const uri = locationUri(file);
+    return uri.scheme === "file"
+      ? readLocal(uri.fsPath, limit)
+      : readRemote(uri, limit);
   },
   remove: async (location) => {
     await removeUri(locationUri(location));

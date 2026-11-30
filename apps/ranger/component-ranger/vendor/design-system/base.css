@@ -687,6 +687,107 @@
       --success-foreground: var(--color-emerald-400);
       --warning-foreground: var(--color-amber-400);
     }
+
+    /* Syntax colours of the file preview. A host may map them to its own
+       editor theme. */
+    --syntax-comment: var(--muted-foreground);
+    --syntax-keyword: var(--color-fuchsia-700);
+    --syntax-string: var(--color-emerald-700);
+    --syntax-number: var(--color-sky-700);
+    --syntax-function: var(--color-violet-700);
+    --syntax-type: var(--color-amber-700);
+    --syntax-variable: var(--color-blue-700);
+    --syntax-tag: var(--color-rose-700);
+    --syntax-attribute: var(--color-orange-700);
+    --syntax-meta: var(--color-slate-600);
+    --syntax-addition: var(--color-emerald-700);
+    --syntax-deletion: var(--color-rose-700);
+
+    @media (prefers-color-scheme: dark) {
+      --syntax-keyword: var(--color-fuchsia-300);
+      --syntax-string: var(--color-emerald-300);
+      --syntax-number: var(--color-sky-300);
+      --syntax-function: var(--color-violet-300);
+      --syntax-type: var(--color-amber-300);
+      --syntax-variable: var(--color-blue-300);
+      --syntax-tag: var(--color-rose-300);
+      --syntax-attribute: var(--color-orange-300);
+      --syntax-meta: var(--color-slate-400);
+      --syntax-addition: var(--color-emerald-300);
+      --syntax-deletion: var(--color-rose-300);
+    }
+  }
+
+  /* The `hljs-*` spans that highlight.js writes into the file preview. */
+  .hljs {
+    color: var(--foreground);
+  }
+  .hljs-comment,
+  .hljs-quote {
+    color: var(--syntax-comment);
+    font-style: italic;
+  }
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-literal,
+  .hljs-built_in,
+  .hljs-doctag {
+    color: var(--syntax-keyword);
+  }
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-template-tag,
+  .hljs-symbol,
+  .hljs-link {
+    color: var(--syntax-string);
+  }
+  .hljs-number,
+  .hljs-bullet {
+    color: var(--syntax-number);
+  }
+  .hljs-title,
+  .hljs-title.function_,
+  .hljs-section {
+    color: var(--syntax-function);
+  }
+  .hljs-type,
+  .hljs-title.class_,
+  .hljs-class .hljs-title {
+    color: var(--syntax-type);
+  }
+  .hljs-variable,
+  .hljs-template-variable,
+  .hljs-params,
+  .hljs-property {
+    color: var(--syntax-variable);
+  }
+  .hljs-name,
+  .hljs-selector-id,
+  .hljs-selector-class {
+    color: var(--syntax-tag);
+  }
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-selector-attr,
+  .hljs-selector-pseudo {
+    color: var(--syntax-attribute);
+  }
+  .hljs-meta,
+  .hljs-meta .hljs-keyword {
+    color: var(--syntax-meta);
+  }
+  .hljs-addition {
+    color: var(--syntax-addition);
+  }
+  .hljs-deletion {
+    color: var(--syntax-deletion);
+  }
+  .hljs-emphasis {
+    font-style: italic;
+  }
+  .hljs-strong,
+  .hljs-section {
+    font-weight: 600;
   }
   ::selection {
     @apply bg-primary/80 text-primary-foreground;

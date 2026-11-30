@@ -3,7 +3,7 @@
 
 import type { FoundFile } from "@ryangreenup/ranger-web/protocol";
 
-import type { FileBrowser, FileSystemPort } from "./file-browser.js";
+import type { FileSystemPort } from "./file-browser.js";
 import type { FileLocation } from "./file-ids.js";
 
 import { folderAt } from "./file-browser.js";
@@ -24,9 +24,6 @@ interface FileFinder {
     readonly folderId: string | null;
   }) => Promise<FileList>;
 }
-
-/** Every request of the page that touches files. */
-type PageFiles = FileBrowser & FileFinder;
 
 /** A folder to walk, and what to put before the paths found in it. */
 interface Search {
@@ -90,10 +87,4 @@ const createFileFinder = (port: FileSystemPort): FileFinder => ({
   listFiles: ({ folderId }) => walkAll(port, searchesFor(port, folderId)),
 });
 
-export {
-  createFileFinder,
-  type FileFinder,
-  type FileList,
-  MAX_FILES,
-  type PageFiles,
-};
+export { createFileFinder, type FileFinder, type FileList, MAX_FILES };

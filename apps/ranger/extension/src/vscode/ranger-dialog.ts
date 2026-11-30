@@ -25,9 +25,10 @@ import {
   workspace,
 } from "vscode";
 
-import type { PageFiles } from "../core/file-finder.js";
+import type { PageFiles } from "../core/page-files.js";
 
 import { pageHtml } from "../core/html.js";
+import { handleFileRequests } from "../core/page-files.js";
 import { fileToReveal, REVEAL_CURRENT_FILE_EACH_TIME } from "../core/reveal.js";
 import { toggleAction } from "../core/toggle.js";
 import { idUri, uriId } from "./workspace-files.js";
@@ -266,15 +267,7 @@ const handlePage = (
   files: PageFiles,
   state: DialogState,
 ): void => {
-  channel.handle("copy", files.copy);
-  channel.handle("createFile", files.createFile);
-  channel.handle("createFolder", files.createFolder);
-  channel.handle("getChildren", files.getChildren);
-  channel.handle("getPathTo", files.getPathTo);
-  channel.handle("listFiles", files.listFiles);
-  channel.handle("move", files.move);
-  channel.handle("remove", files.remove);
-  channel.handle("rename", files.rename);
+  handleFileRequests(channel, files);
   channel.handle("open", async ({ id }) => {
     const uri = idUri(id);
     const home = state.session?.home ?? ViewColumn.Active;

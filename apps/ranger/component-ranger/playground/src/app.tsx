@@ -14,6 +14,7 @@ import {
   getChildren,
   getPathTo,
   move,
+  readFile,
   remove,
   rename,
 } from "./vault-fs";
@@ -35,6 +36,7 @@ const createRangerDataSource = (): RangerDataSource => ({
   rename,
   remove,
   move,
+  readFile,
 });
 
 /**

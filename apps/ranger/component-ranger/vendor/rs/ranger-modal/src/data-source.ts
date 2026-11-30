@@ -17,4 +17,8 @@ export interface RangerDataSource {
   rename?: (id: string, name: string) => Promise<void>;
   remove?: (ids: string[]) => Promise<void>;
   move?: (ids: string[], targetFolderId: string | null) => Promise<void>;
+  /* The text of a note, for the preview pane. Resolve undefined when the
+   * note has no text to show (binary, too large). Omit it to preview the
+   * facts of a note only. */
+  readFile?: (id: string) => Promise<string | undefined>;
 }

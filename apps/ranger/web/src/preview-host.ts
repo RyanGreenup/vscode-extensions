@@ -27,9 +27,17 @@ const sourceFiles = (paths: string[]): FileNode[] =>
     };
   });
 
-const rootFiles = sourceFiles(Object.keys(import.meta.glob("./*.tsx")));
+// The text of every source file, for the preview pane, keyed by "./path".
+const sources: Record<string, string> = import.meta.glob(
+  ["./*.tsx", "./components/*.tsx"],
+  { eager: true, import: "default", query: "?raw" },
+);
+
+const rootFiles = sourceFiles(
+  Object.keys(sources).filter((path) => !path.slice(2).includes("/")),
+);
 const componentFiles = sourceFiles(
-  Object.keys(import.meta.glob("./components/*.tsx")),
+  Object.keys(sources).filter((path) => path.startsWith(`./${components.id}/`)),
 );
 
 const readOnly = (): never => {
@@ -68,6 +76,8 @@ const createPreviewChannel = (): HostChannel => {
       truncated: false,
     };
   });
+  // oxlint-disable-next-line unicorn/no-null -- the protocol's "no text"
+  host.handle("readFile", ({ id }) => sources[`./${id}`] ?? null);
   for (const request of [
     "copy",
     "createFile",

@@ -206,7 +206,5 @@ export type {
   SortKey,
   TreeFixtureFolder,
   TreeFixtureNode,
-  VaultFolder,
   VaultNode,
-  VaultNote,
 };

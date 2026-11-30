@@ -34,6 +34,7 @@
     "@ark-ui/solid": "catalog:",
     "@lucide/solid": "catalog:",
     "cn": "catalog:",
+    "highlight.js": "catalog:",
     "tailwind-variants": "catalog:"
   },
   "devDependencies": {

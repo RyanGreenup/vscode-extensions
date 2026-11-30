@@ -11,6 +11,7 @@ import {
   DataListItemLabel,
   DataListItemValue,
 } from "../../data-list/src";
+import { RangerFilePreview } from "./ranger-file-preview";
 import { useRangerIcons } from "./ranger-view";
 
 const RELATED_LIMIT = 4;
@@ -103,7 +104,10 @@ const NoteRelated = (props: NotePreviewProps): JSX.Element => {
   );
 };
 
-/** The built-in preview of a note: its abstract, facts, tags and links. */
+/**
+ * The built-in preview of a note: its abstract, its text (when the data
+ * source can read it), facts, tags and links.
+ */
 const RangerNotePreview = (props: NotePreviewProps): JSX.Element => (
   <article class="flex flex-col gap-4 p-4" data-part="preview-card">
     <header class="flex flex-col gap-1.5">
@@ -124,6 +128,7 @@ const RangerNotePreview = (props: NotePreviewProps): JSX.Element => (
         )}
       </Show>
     </header>
+    <RangerFilePreview note={props.note} />
     <NoteFacts note={props.note} />
     <NoteTags note={props.note} />
     <NoteRelated note={props.note} />

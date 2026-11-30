@@ -305,6 +305,9 @@ catalogs:
     eslint-plugin-unused-imports:
       specifier: ^4.4.1
       version: 4.4.1
+    highlight.js:
+      specifier: ^11.12.0
+      version: 11.12.0
     jsdom:
       specifier: ^31.0.1
       version: 31.0.1
@@ -559,6 +562,9 @@ importers:
       cn:
         specifier: 'catalog:'
         version: 0.5.2
+      highlight.js:
+        specifier: 'catalog:'
+        version: 11.12.0
       tailwind-variants:
         specifier: 'catalog:'
         version: 4.0.2
@@ -5518,6 +5524,10 @@ packages:
   he@1.2.0:
     resolution: {integrity: sha512-F/1DnUGPopORZi0ni+CvrCgHQ5FyEAHRLSApuYWMmrbSwoN2Mn/7k+Gl38gJnR7yyDZk6WLXwiGod1JOWNDKGw==}
     hasBin: true
+
+  highlight.js@11.12.0:
+    resolution: {integrity: sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==}
+    engines: {node: '>=12.0.0'}
 
   hookable@6.1.2:
     resolution: {integrity: sha512-+abwxtiEA52GCVIsQqut3S/uKTbUwYIp4Pe/vv+6py5XiXBCqMZHg6pA6Y5qhgLSEys0/cYuPbO0z1QFj5ZCmg==}
@@ -12244,6 +12254,8 @@ snapshots:
       function-bind: 1.1.2
 
   he@1.2.0: {}
+
+  highlight.js@11.12.0: {}
 
   hookable@6.1.2: {}
 

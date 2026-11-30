@@ -6,6 +6,7 @@ import { Uri, workspace } from "vscode";
 
 import { createFileBrowser } from "../../src/core/file-browser.js";
 import { createFileFinder } from "../../src/core/file-finder.js";
+import { createFilePreview } from "../../src/core/file-preview.js";
 import {
   createWorkspaceFiles,
   uriId,
@@ -14,6 +15,7 @@ import {
 const port = createWorkspaceFiles();
 const browser = createFileBrowser(port);
 const finder = createFileFinder(port);
+const preview = createFilePreview(port);
 
 const folderUri = (): Uri => {
   const [folder] = workspace.workspaceFolders ?? [];
@@ -86,6 +88,17 @@ describe("file operations on workspace.fs", () => {
       "docs/deep/c.md",
     ]);
     assert.ok(files.some((file) => file.id === "0:docs/deep/c.md"));
+  });
+
+  it("reads the text of a file for the preview, and none of a folder", async () => {
+    await workspace.fs.writeFile(
+      Uri.joinPath(folderUri(), "docs", "b.md"),
+      new TextEncoder().encode("# B\n"),
+    );
+
+    assert.equal(await preview.readFile({ id: "0:docs/b.md" }), "# B\n");
+    // oxlint-disable-next-line unicorn/no-null -- the protocol says "no text" with null
+    assert.equal(await preview.readFile({ id: "0:docs" }), null);
   });
 
   it("deletes a folder with what it holds", async () => {

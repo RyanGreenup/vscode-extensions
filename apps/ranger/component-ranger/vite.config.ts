@@ -12,7 +12,7 @@ export default defineConfig({
     rolldownOptions: {
       // Keep the host's Solid runtime and the design-system dependencies shared.
       external:
-        /^(?:@ark-ui\/solid|@lucide\/solid|@solidjs\/web|solid-js|cn|tailwind-variants)(?:\/|$)/u,
+        /^(?:@ark-ui\/solid|@lucide\/solid|@solidjs\/web|solid-js|cn|highlight\.js|tailwind-variants)(?:\/|$)/u,
     },
     target: "es2022",
   },

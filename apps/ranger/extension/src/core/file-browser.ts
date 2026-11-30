@@ -63,6 +63,14 @@ interface FileSystemPort {
    * the folders the user excluded. Stops after `limit` files.
    */
   readonly walk: (folder: FileLocation, limit: number) => Promise<WalkResult>;
+  /**
+   * The first `limit` bytes of a file, or undefined when the location is a
+   * folder.
+   */
+  readonly read: (
+    file: FileLocation,
+    limit: number,
+  ) => Promise<Uint8Array | undefined>;
 }
 
 /** The files a walk found. */

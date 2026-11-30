@@ -86,6 +86,12 @@ const rangerProtocol = defineProtocol({
       },
       // Open a file in an editor. The extension dismisses the browser.
       open: { params: z.object({ id: z.string() }), result: z.void() },
+      // The start of a file's text, for the preview pane. Null when the
+      // file has no text to show: binary, or not a file.
+      readFile: {
+        params: z.object({ id: z.string() }),
+        result: z.nullable(z.string()),
+      },
       remove: { params: z.object({ ids }), result: z.void() },
       rename: {
         params: z.object({ id: z.string(), name: z.string() }),

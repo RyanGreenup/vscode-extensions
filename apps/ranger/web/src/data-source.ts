@@ -26,6 +26,8 @@ const createChannelDataSource = (channel: HostChannel): RangerDataSource => ({
   move: async (ids, targetId) => {
     await channel.request("move", { ids, targetId });
   },
+  readFile: async (id) =>
+    (await channel.request("readFile", { id })) ?? undefined,
   remove: async (ids) => {
     await channel.request("remove", { ids });
   },

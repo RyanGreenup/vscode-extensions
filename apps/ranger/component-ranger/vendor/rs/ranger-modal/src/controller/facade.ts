@@ -1,3 +1,4 @@
+import type { RangerDataSource } from "../data-source";
 import type { RangerController } from "./controller-type";
 import type { CreateRangerControllerOptions } from "./options";
 import type { ControllerParts } from "./parts";
@@ -19,6 +20,16 @@ const createMaxVisibleColumns =
     }
     return Math.max(1, Math.trunc(configured));
   };
+
+/* The data source's reader, called on the source so a class keeps `this`. */
+const bindReadFile = (
+  source: RangerDataSource,
+): RangerController["readFile"] => {
+  if (source.readFile === undefined) {
+    return undefined;
+  }
+  return async (id) => source.readFile?.(id);
+};
 
 /**
  * Assembles the public controller object from the modules. The derived
@@ -62,6 +73,7 @@ function buildController(
     invalidateAll: store.invalidateAll,
     maxVisibleColumns: createMaxVisibleColumns(options),
     can: parts.can,
+    readFile: bindReadFile(parts.source),
     tabsEnabled: parts.tabsEnabled,
     /* Resolved keymap (SPEC item 24): footer hints render from this so
      * overrides show through (SPEC item 25). */

@@ -13,6 +13,7 @@ import type { Dirent, Stats } from "node:fs";
 
 import {
   mkdir,
+  open,
   opendir,
   rename as fsRename,
   rm,
@@ -38,6 +39,9 @@ const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_DAY = 86_400;
 const SECONDS_PER_MONTH = 2_592_000;
 const SECONDS_PER_YEAR = 31_536_000;
+
+/** The most bytes of a file the preview reads. */
+const PREVIEW_BYTES = 65_536;
 
 const SYNTAX_BY_EXTENSION: Record<string, string> = {
   ".md": "markdown",
@@ -363,4 +367,21 @@ export async function move(
   // Check every destination before moving anything, so a clash moves nothing.
   await Promise.all(moves.map(({ to }) => assertFree(to)));
   await Promise.all(moves.map(({ from, to }) => fsRename(from, to)));
+}
+
+/**
+ * Reads the start of a file for the preview pane.
+ * @param id The node id of the file.
+ * @returns Its text, or undefined when it looks binary.
+ */
+export async function readFile(id: string): Promise<string | undefined> {
+  const handle = await open(toAbsolute(id), "r");
+  try {
+    const buffer = Buffer.alloc(PREVIEW_BYTES);
+    const { bytesRead } = await handle.read(buffer, 0, PREVIEW_BYTES, 0);
+    const bytes = buffer.subarray(0, bytesRead);
+    return bytes.includes(0) ? undefined : bytes.toString("utf8");
+  } finally {
+    await handle.close();
+  }
 }
