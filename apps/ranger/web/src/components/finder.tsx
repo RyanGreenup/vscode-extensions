@@ -165,6 +165,14 @@ const FinderBody = (
   const state = createFinderState(props.load);
   const listId = createUniqueId();
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === "Escape") {
+      // The dialog has already closed the finder: Ark listens for Escape on
+      // the document in the capture phase, before this handler. Stopped
+      // here, the same key does not reach the browser's listener on the
+      // window, which would close the browser too. The next Escape does.
+      event.stopPropagation();
+      return;
+    }
     const step = stepOf(event);
     if (step !== undefined) {
       state.move(step);

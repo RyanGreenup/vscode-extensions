@@ -115,6 +115,16 @@ describe("finder", () => {
     expect(isSelected(2)).toBe(false);
   });
 
+  // Ark closes the dialog on Escape; jsdom does not run its focus and
+  // layer setup, so the close itself is checked in a real browser.
+  it("keeps Escape from the window, so the browser stays open", async () => {
+    const input = await renderFinder();
+
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(forwarded).not.toHaveBeenCalled();
+  });
+
   it("keeps the keys it handles from the window", async () => {
     const input = await renderFinder();
 
