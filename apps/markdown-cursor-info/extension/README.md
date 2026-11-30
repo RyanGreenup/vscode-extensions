@@ -17,23 +17,23 @@ extension does.
 
 ## Keys
 
-| Key                                  | Command                     | What it does                                                                    |
-| ------------------------------------ | --------------------------- | ------------------------------------------------------------------------------- |
-| `alt+h` / `alt+l`                    | Promote / Demote            | The heading or list item under the cursor. In prose, the section's heading.     |
-| `alt+shift+h` / `alt+shift+l`        | ... with Children           | The same, plus everything nested under it.                                      |
-| `alt+enter`                          | Insert Below                | A heading or list item at the same level, after its children.                   |
-| `alt+shift+enter`                    | Insert Child                | The same, one level deeper.                                                     |
-| `alt+e`                              | Edit Region                 | Opens the region under the cursor in a maximized tab (see below).               |
-| `ctrl+c ctrl+c`                      | Run Block, Format or Toggle | Runs the code block, lines up the table, or flips `TODO`/`DONE`.                |
-| `ctrl+c ctrl+l`                      | Insert or Edit Link         | Wraps the selection, edits the link under the cursor, or writes a new link.     |
-| `ctrl+c ctrl+r`                      | Convert Link to Reference   | `[text](url)` becomes `[text]` plus a `[text]: url` definition below its block. |
-| `ctrl+c` `\|`                        | Create Table                | Asks for a size such as `3x2`, as org does.                                     |
-| `alt+t`                              | Format Table                | Lines up the pipes. A table that is already straight is left unchanged.         |
-| `alt+shift+right` / `alt+shift+down` | Insert Column / Row         | Only on a table row. Elsewhere VS Code's own command for the key runs.          |
-| `tab` / `shift+tab`                  | Next / Previous Cell        | Only on a table row. `tab` past the last cell adds a row.                       |
-| `alt+a`                              | Insert Admonition           | Picks a callout type. With a selection, wraps the selected lines.               |
-| `alt+f`                              | Insert Footnote             | Asks for the note and writes the reference and its definition.                  |
-| `ctrl+shift+alt+i`                   | Describe Element            | Shows the markdown elements under the cursor and their ranges.                  |
+| Key                                  | Command                     | What it does                                                                                          |
+| ------------------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `alt+h` / `alt+l`                    | Promote / Demote            | The heading or list item under the cursor. In prose, the section's heading.                           |
+| `alt+shift+h` / `alt+shift+l`        | ... with Children           | The same, plus everything nested under it.                                                            |
+| `alt+enter`                          | Insert Below                | A heading or list item at the same level, after its children.                                         |
+| `alt+shift+enter`                    | Insert Child                | The same, one level deeper.                                                                           |
+| `alt+e`                              | Edit Region                 | Opens the region under the cursor in a maximized tab (see below).                                     |
+| `ctrl+c ctrl+c`                      | Run Block, Format or Toggle | Runs the code block, lines up the table, or flips `TODO`/`DONE`.                                      |
+| `ctrl+c ctrl+l`                      | Insert or Edit Link         | Wraps the selection, edits the link under the cursor, or writes a new link.                           |
+| `ctrl+c ctrl+r`                      | Convert Link to Reference   | `[text](https://x.test)` becomes `[text]` plus a `[text]: https://x.test` definition below its block. |
+| `ctrl+c` `\|`                        | Create Table                | Asks for a size such as `3x2`, as org does.                                                           |
+| `alt+t`                              | Format Table                | Lines up the pipes. A table that is already straight is left unchanged.                               |
+| `alt+shift+right` / `alt+shift+down` | Insert Column / Row         | Only on a table row. Elsewhere VS Code's own command for the key runs.                                |
+| `tab` / `shift+tab`                  | Next / Previous Cell        | Only on a table row. `tab` past the last cell adds a row.                                             |
+| `alt+a`                              | Insert Admonition           | Picks a callout type. With a selection, wraps the selected lines.                                     |
+| `alt+f`                              | Insert Footnote             | Asks for the note and writes the reference and its definition.                                        |
+| `ctrl+shift+alt+i`                   | Describe Element            | Shows the markdown elements under the cursor and their ranges.                                        |
 
 The `ctrl+c` chords are for vscode-neovim. They need vscode-neovim running and
 not in insert mode, so plain VS Code keeps `ctrl+c` for copy. They also need `c`
@@ -103,7 +103,7 @@ The code runs as you, as `:!` would. It runs only when you press the key.
 | Setting                                  | Default       | Meaning                                                                      |
 | ---------------------------------------- | ------------- | ---------------------------------------------------------------------------- |
 | `markdown-cursor-info.keepWithinList`    | `true`        | Refuse a promote that would take an item out of its list.                    |
-| `markdown-cursor-info.linkReference`     | `true`        | Write new links as references. Turn off for inline `[text](url)`.            |
+| `markdown-cursor-info.linkReference`     | `true`        | Write new links as references. Turn off for inline `[text](https://x.test)`. |
 | `markdown-cursor-info.footnoteKeyLength` | `7`           | Hex characters of the content hash used as a footnote key.                   |
 | `markdown-cursor-info.admonitionTypes`   | GitHub's five | Callout types offered by `alt+a`.                                            |
 | `markdown-cursor-info.outputMode`        | `stdout`      | `stdout`, `combined` or `separate`. A block can override it with `results=`. |
