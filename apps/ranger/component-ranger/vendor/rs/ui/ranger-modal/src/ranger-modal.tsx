@@ -15,8 +15,9 @@ import type { RangerPreviewTransition } from "./ranger-columns";
 import type { RangerIcons } from "./ranger-icons";
 
 import {
-  createRangerController,
   DEFAULT_MAX_VISIBLE_COLUMNS,
+  RangerProvider,
+  useRanger,
 } from "../../../ranger-modal/src";
 import {
   Dialog,
@@ -72,43 +73,44 @@ const SHELL_CLASS = [
 ].join(" ");
 
 /**
- * Makes the controller from the props. The data source, the first folder,
- * the first sort key, the tabs switch and the key bindings are read once:
- * they are fixed for the life of the controller.
+ * The options of the controller, from the props. The data source, the
+ * first folder, the first sort key, the tabs switch and the key bindings
+ * are read once: they are fixed for the life of the controller.
  */
-const createController = (props: RangerModalProps): RangerController =>
-  createRangerController({
-    // oxlint-disable-next-line solid/reactivity -- read once, see above
-    dataSource: props.dataSource,
-    // oxlint-disable-next-line solid/reactivity -- read once, see above
-    extraBindings: props.extraBindings,
-    // oxlint-disable-next-line solid/reactivity -- read once, see above
-    initialFolderId: props.initialFolderId,
-    // oxlint-disable-next-line solid/reactivity -- read once, see above
-    initialSortKey: props.initialSortKey,
-    // oxlint-disable-next-line solid/reactivity -- read once, see above
-    keymap: props.keymap,
-    // A number and an accessor both stay reactive when the host changes them
-    maxVisibleColumns: () => {
-      const configured = props.maxVisibleColumns;
-      return typeof configured === "function"
-        ? configured()
-        : (configured ?? DEFAULT_MAX_VISIBLE_COLUMNS);
-    },
-    onClose: () => {
-      props.onClose();
-    },
-    onOpenNote: (note) => props.onOpenNote?.(note),
-    onRevealHandled: () => props.onRevealHandled?.(),
-    onSortKeyChange: (key) => props.onSortKeyChange?.(key),
-    open: () => props.open(),
-    // The controller reads null as "nothing to reveal"
-    // oxlint-disable-next-line unicorn/no-null
-    revealId: () => props.revealId?.() ?? null,
-    suppressKeys: () => props.suppressKeys?.() ?? false,
-    // oxlint-disable-next-line solid/reactivity -- read once, see above
-    tabs: props.tabs,
-  });
+const controllerOptions = (
+  props: RangerModalProps,
+): CreateRangerControllerOptions => ({
+  // oxlint-disable-next-line solid/reactivity -- read once, see above
+  dataSource: props.dataSource,
+  // oxlint-disable-next-line solid/reactivity -- read once, see above
+  extraBindings: props.extraBindings,
+  // oxlint-disable-next-line solid/reactivity -- read once, see above
+  initialFolderId: props.initialFolderId,
+  // oxlint-disable-next-line solid/reactivity -- read once, see above
+  initialSortKey: props.initialSortKey,
+  // oxlint-disable-next-line solid/reactivity -- read once, see above
+  keymap: props.keymap,
+  // A number and an accessor both stay reactive when the host changes them
+  maxVisibleColumns: () => {
+    const configured = props.maxVisibleColumns;
+    return typeof configured === "function"
+      ? configured()
+      : (configured ?? DEFAULT_MAX_VISIBLE_COLUMNS);
+  },
+  onClose: () => {
+    props.onClose();
+  },
+  onOpenNote: (note) => props.onOpenNote?.(note),
+  onRevealHandled: () => props.onRevealHandled?.(),
+  onSortKeyChange: (key) => props.onSortKeyChange?.(key),
+  open: () => props.open(),
+  // The controller reads null as "nothing to reveal"
+  // oxlint-disable-next-line unicorn/no-null
+  revealId: () => props.revealId?.() ?? null,
+  suppressKeys: () => props.suppressKeys?.() ?? false,
+  // oxlint-disable-next-line solid/reactivity -- read once, see above
+  tabs: props.tabs,
+});
 
 /**
  * A file browser in a modal, with ranger-style columns and vim-like keys.
@@ -122,10 +124,19 @@ const createController = (props: RangerModalProps): RangerController =>
  * Enter and Space press no control while the keys drive the list. Escape and
  * a press on the backdrop go through the controller.
  */
-const RangerModal = (props: RangerModalProps): JSX.Element => {
-  const ctrl = createController(props);
-  // oxlint-disable-next-line solid/reactivity -- the controller is made once, so the host is told once
-  props.onController?.(ctrl);
+const RangerModal = (props: RangerModalProps): JSX.Element => (
+  <RangerProvider
+    // oxlint-disable-next-line solid/reactivity -- the provider reads it once
+    onController={props.onController}
+    options={controllerOptions(props)}
+  >
+    <RangerDialog {...props} />
+  </RangerProvider>
+);
+
+/** The dialog, drawn from the controller of the provider above it. */
+const RangerDialog = (props: RangerModalProps): JSX.Element => {
+  const ranger = useRanger();
   const icons = createMemo(() => resolveIcons(props.icons));
   const content: { element?: HTMLElement } = {};
   return (
@@ -154,7 +165,7 @@ const RangerModal = (props: RangerModalProps): JSX.Element => {
           )}
           data-rs-ranger-backdrop=""
           data-slot="ranger-modal-backdrop"
-          onMouseDown={ctrl.onBackdropMouseDown}
+          onMouseDown={ranger.onBackdropMouseDown}
         />
         <DialogPositioner
           class="pointer-events-none"
@@ -172,7 +183,6 @@ const RangerModal = (props: RangerModalProps): JSX.Element => {
             contentRef={(element) => {
               content.element = element;
             }}
-            ctrl={ctrl}
             footerHints={props.footerHints}
             icons={icons()}
             onClose={() => {

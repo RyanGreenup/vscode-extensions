@@ -1,57 +1,42 @@
-import type { Accessor, Setter } from "solid-js";
+import type { Accessor } from "solid-js";
 
-import { createMemo, createSignal, onCleanup, snapshot } from "solid-js";
+import { snapshot, untrack } from "solid-js";
 
 import type { RangerDataSource } from "../data-source";
 import type { ColumnStore, RangerColumn } from "./columns";
-import type { TabState } from "./tab-state";
+import type { RangerCore, TabData } from "./store";
 
-import { createTabState } from "./tab-state";
+import { createColumnStore } from "./columns";
+import { detach } from "./helpers";
+import { activeTabOf } from "./store";
 
 /* Tabs (SPEC item 21): a tab owns per-context state, the column stack
- * with its activeDepth, the per-folder focus memory, and the filter.
- * Everything else, marks, cut state, sort key, and the modal UI signals,
- * is global across tabs by design and stays in signals.ts.
+ * with its activeDepth, the per-folder focus memory, and the filter. All
+ * of it is plain data in the controller store (`state.tabs`).
  *
- * Downstream modules keep their (sig, store) shape: `createTabs` exposes
- * a delegating facade whose members resolve the active tab on every
- * access, so derived state re-tracks automatically on tab switch.
+ * The fetch bookkeeping of a tab is not reactive, so it stays out of the
+ * store: one column store per tab, keyed by tab id. Downstream modules get
+ * `store`, which acts on the active tab's column store.
  *
  * Deviation from the plan doc, on purpose: `invalidate`, `invalidateAll`
  * and `whenIdle` fan out across ALL tabs so a mutation never leaves a
  * sibling tab stale (cut in tab 1, paste in tab 2 removes the item from
  * tab 1's view too). With a single tab the fan-out is free. */
 
-/** The tab list, the tab actions and the facade over the active tab. */
-interface RangerTabs extends Pick<
-  TabState,
-  "selByFolder" | "getSel" | "setSel" | "filter" | "setFilter"
-> {
-  tabs: Accessor<TabState[]>;
-  activeTabIndex: Accessor<number>;
-  activeTab: Accessor<TabState>;
+/** The tab actions, the active tab and the column store over it. */
+interface RangerTabs {
+  /** The active tab. */
+  tab: Accessor<TabData>;
   newTab: () => void;
   closeTab: (index?: number) => boolean;
   activateTab: (index: number) => void;
   nextTab: () => void;
   prevTab: () => void;
+  /** Acts on the active tab's column stack; invalidation fans out. */
   store: ColumnStore;
+  /** The column store of the active tab itself. */
+  activeStore: Accessor<ColumnStore>;
 }
-
-/** The signals the tab actions read and write. */
-interface TabListState {
-  source: RangerDataSource;
-  tabs: Accessor<TabState[]>;
-  setTabs: Setter<TabState[]>;
-  activeTabIndex: Accessor<number>;
-  setActiveTabIndex: Setter<number>;
-  activeTab: Accessor<TabState>;
-}
-
-type TabActions = Pick<
-  RangerTabs,
-  "newTab" | "closeTab" | "activateTab" | "nextTab" | "prevTab"
->;
 
 /**
  * New active index after removing `target`: shift left when the active
@@ -71,7 +56,9 @@ function indexAfterClose(active: number, target: number): number {
   return active;
 }
 
-/* A plain copy of a column, detached from the store it was read from. */
+/* A plain copy of a column, detached from the store it was read from.
+ * Item arrays may be shared: a load assigns a new array, never mutates one
+ * in place. */
 const copyColumn = (col: RangerColumn): RangerColumn => ({
   parentId: col.parentId,
   items: col.items,
@@ -80,31 +67,116 @@ const copyColumn = (col: RangerColumn): RangerColumn => ({
 });
 
 /**
- * Creates the actions that open and close tabs.
- * @param state The tab list signals.
- * @returns The `newTab` and `closeTab` actions.
+ * The column store that follows the active tab: reads resolve the active
+ * tab per access, invalidation fans out (see the module comment).
+ * @param stores The column store of every tab.
+ * @param active The column store of the active tab.
+ * @returns A column store that follows the active tab.
  */
-const createTabLifecycle = (
-  state: TabListState,
-): Pick<TabActions, "newTab" | "closeTab"> => {
-  const { source, tabs, setTabs, activeTabIndex, setActiveTabIndex } = state;
+const createStoreFacade = (
+  stores: ReadonlyMap<string, ColumnStore>,
+  active: Accessor<ColumnStore>,
+): ColumnStore => {
+  const all = (): ColumnStore[] => [...stores.values()];
+  return {
+    get columns() {
+      return active().columns;
+    },
+    activeDepth: () => active().activeDepth(),
+    loadDepth: async (depth, parentId) => {
+      await active().loadDepth(depth, parentId);
+    },
+    prefetch: (depth, folderId) => {
+      active().prefetch(depth, folderId);
+    },
+    truncateFrom: (depth) => {
+      active().truncateFrom(depth);
+    },
+    descend: (folderId) => {
+      active().descend(folderId);
+    },
+    ascend: () => {
+      active().ascend();
+    },
+    activateDepth: (depth) => {
+      active().activateDepth(depth);
+    },
+    invalidate: async (parentId) => {
+      await Promise.all(
+        all().map(async (st) => {
+          await st.invalidate(parentId);
+        }),
+      );
+    },
+    invalidateAll: async () => {
+      await Promise.all(
+        all().map(async (st) => {
+          await st.invalidateAll();
+        }),
+      );
+    },
+    whenIdle: async (parentId) => {
+      await Promise.all(
+        all().map(async (st) => {
+          await st.whenIdle(parentId);
+        }),
+      );
+    },
+  };
+};
+
+/**
+ * Creates the tab actions of one controller. The store starts with one tab
+ * at root.
+ * @param source The data source every tab loads from.
+ * @param core The controller store.
+ * @returns The tab actions, the active tab and the column store over it.
+ */
+function createTabs(source: RangerDataSource, core: RangerCore): RangerTabs {
+  const { state, setState } = core;
+  const stores = new Map<string, ColumnStore>();
+  /* Setup reads the starting tabs once; nothing here should rerun. */
+  for (const id of untrack(() => state.tabs.map((it) => it.id))) {
+    stores.set(id, createColumnStore(source, core, id));
+  }
+  /* A plain function, not a memo: a memo would hold a store proxy as its
+   * value. Reads through it are tracked field by field anyway. */
+  const tab = (): TabData => activeTabOf(state);
+  const active = (): ColumnStore => {
+    const found = stores.get(tab().id);
+    if (found === undefined) {
+      throw new Error("ranger: the active tab has no column store");
+    }
+    return found;
+  };
 
   /* Clone the active tab's location (column snapshots, activeDepth, and
    * focus memory; the filter starts empty) and activate the clone as the
    * right-hand neighbor. */
   const newTab = (): void => {
-    const active = state.activeTab();
-    const copies = snapshot(active.store.columns).map((col) => copyColumn(col));
-    const tab = createTabState(source, {
-      columns: copies,
-      activeDepth: active.store.activeDepth(),
-      selByFolder: { ...active.selByFolder() },
+    const from = tab();
+    const id = core.nextTabId();
+    const columns = snapshot(from.columns).map((col) => copyColumn(col));
+    const at = state.activeTabIndex + 1;
+    setState((draft) => {
+      draft.tabs.splice(at, 0, {
+        id,
+        columns,
+        activeDepth: from.activeDepth,
+        focus: { ...snapshot(from.focus) },
+        filter: "",
+      });
+      draft.activeTabIndex = at;
     });
-    const at = activeTabIndex() + 1;
-    const next = [...tabs()];
-    next.splice(at, 0, tab);
-    setTabs(next);
-    setActiveTabIndex(at);
+    const store = createColumnStore(source, core, id);
+    stores.set(id, store);
+    /* A column captured mid-fetch would resolve only into the tab it was
+     * cloned from; reload any unfinished slot. */
+    for (const [depth, col] of columns.entries()) {
+      if (col.loading || col.error !== null) {
+        detach(store.loadDepth(depth, col.parentId));
+      }
+    }
   };
 
   /* Close a tab (default: the active one). The last tab never closes;
@@ -112,161 +184,55 @@ const createTabLifecycle = (
    * the new last when the rightmost tab closes). Returns whether a tab
    * was closed, so the Ctrl+w alias can guard its preventDefault. */
   const closeTab = (index?: number): boolean => {
-    const list = tabs();
-    if (list.length <= 1) {
+    if (state.tabs.length <= 1) {
       return false;
     }
-    const active = activeTabIndex();
-    const target = index ?? active;
-    const tab = list.at(target);
-    if (tab === undefined) {
+    const current = state.activeTabIndex;
+    const target = index ?? current;
+    const closing = state.tabs.at(target);
+    if (closing === undefined) {
       return false;
     }
-    setTabs(list.filter((_, i) => i !== target));
-    setActiveTabIndex(indexAfterClose(active, target));
-    tab.dispose();
+    setState((draft) => {
+      draft.tabs.splice(target, 1);
+      draft.activeTabIndex = indexAfterClose(current, target);
+    });
+    stores.delete(closing.id);
     return true;
   };
 
-  return { newTab, closeTab };
-};
-
-/**
- * Creates the actions that switch between tabs.
- * @param state The tab list signals.
- * @returns The `activateTab`, `nextTab` and `prevTab` actions.
- */
-const createTabSwitching = (
-  state: TabListState,
-): Pick<TabActions, "activateTab" | "nextTab" | "prevTab"> => {
-  const { tabs, setActiveTabIndex } = state;
-
   /* Mouse path for the tab bar: activate a tab by index. */
   const activateTab = (index: number): void => {
-    const last = tabs().length - 1;
-    setActiveTabIndex(Math.max(0, Math.min(index, last)));
+    setState((draft) => {
+      draft.activeTabIndex = Math.max(
+        0,
+        Math.min(index, draft.tabs.length - 1),
+      );
+    });
   };
 
   const nextTab = (): void => {
-    setActiveTabIndex((i) => (i + 1) % tabs().length);
+    setState((draft) => {
+      draft.activeTabIndex = (draft.activeTabIndex + 1) % draft.tabs.length;
+    });
   };
 
   const prevTab = (): void => {
-    setActiveTabIndex((i) => (i - 1 + tabs().length) % tabs().length);
-  };
-
-  return { activateTab, nextTab, prevTab };
-};
-
-/**
- * The facade every downstream module receives as `store`: reads resolve
- * the active tab per access, invalidation fans out (see the module
- * comment).
- * @param tabs The tab list.
- * @param activeTab The active tab.
- * @returns A column store that follows the active tab.
- */
-const createStoreFacade = (
-  tabs: Accessor<TabState[]>,
-  activeTab: Accessor<TabState>,
-): ColumnStore => ({
-  get columns() {
-    return activeTab().store.columns;
-  },
-  activeDepth: () => activeTab().store.activeDepth(),
-  loadDepth: async (depth, parentId) => {
-    await activeTab().store.loadDepth(depth, parentId);
-  },
-  prefetch: (depth, folderId) => {
-    activeTab().store.prefetch(depth, folderId);
-  },
-  truncateFrom: (depth) => {
-    activeTab().store.truncateFrom(depth);
-  },
-  descend: (folderId) => {
-    activeTab().store.descend(folderId);
-  },
-  ascend: () => {
-    activeTab().store.ascend();
-  },
-  activateDepth: (depth) => {
-    activeTab().store.activateDepth(depth);
-  },
-  invalidate: async (parentId) => {
-    await Promise.all(
-      tabs().map(async (tab) => {
-        await tab.store.invalidate(parentId);
-      }),
-    );
-  },
-  invalidateAll: async () => {
-    await Promise.all(
-      tabs().map(async (tab) => {
-        await tab.store.invalidateAll();
-      }),
-    );
-  },
-  whenIdle: async (parentId) => {
-    await Promise.all(
-      tabs().map(async (tab) => {
-        await tab.store.whenIdle(parentId);
-      }),
-    );
-  },
-});
-
-/**
- * Creates the tab list of one controller. It starts with one tab at root.
- * @param source The data source every tab loads from.
- * @returns The tab list, the tab actions and the facade over the active
- *   tab.
- */
-function createTabs(source: RangerDataSource): RangerTabs {
-  const [tabs, setTabs] = createSignal<TabState[]>([createTabState(source)]);
-  const [activeTabIndex, setActiveTabIndex] = createSignal(0);
-  const activeTab = createMemo((): TabState => {
-    const tab = tabs()[activeTabIndex()] ?? tabs()[0];
-    /* The tab list is seeded with one tab and closing never empties it. */
-    if (tab === undefined) {
-      throw new Error("ranger: tab list is empty");
-    }
-    return tab;
-  });
-
-  /* createTabs runs during controller setup (owned scope), so this tears
-   * every tab root down with the modal. */
-  onCleanup(() => {
-    for (const tab of tabs()) {
-      tab.dispose();
-    }
-  });
-
-  const state: TabListState = {
-    source,
-    tabs,
-    setTabs,
-    activeTabIndex,
-    setActiveTabIndex,
-    activeTab,
+    setState((draft) => {
+      const count = draft.tabs.length;
+      draft.activeTabIndex = (draft.activeTabIndex - 1 + count) % count;
+    });
   };
 
   return {
-    tabs,
-    activeTabIndex,
-    activeTab,
-    ...createTabLifecycle(state),
-    ...createTabSwitching(state),
-    store: createStoreFacade(tabs, activeTab),
-    selByFolder: (): Record<string, string> => activeTab().selByFolder(),
-    getSel: (parentId: string | null): string | undefined =>
-      activeTab().getSel(parentId),
-    setSel: (parentId: string | null, id: string): void => {
-      activeTab().setSel(parentId, id);
-    },
-    filter: (): string => activeTab().filter(),
-    setFilter: (value: string): void => {
-      activeTab().setFilter(value);
-    },
+    tab,
+    newTab,
+    closeTab,
+    activateTab,
+    nextTab,
+    prevTab,
+    store: createStoreFacade(stores, active),
+    activeStore: active,
   };
 }
 

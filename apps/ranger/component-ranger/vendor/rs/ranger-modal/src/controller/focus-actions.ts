@@ -1,7 +1,8 @@
-import type { RangerSignals } from "./signals";
 import type { RangerDerived } from "./state";
+import type { RangerCore } from "./store";
 
 import { DIRECTION_UP, PATH_DEPTH_MIN } from "./constants";
+import { setSel } from "./store";
 
 /** Vertical focus movement in the active column. */
 interface FocusActions {
@@ -14,12 +15,12 @@ interface FocusActions {
 /**
  * Vertical focus movement in the active column (SPEC item 3): clamped at
  * both ends, no wrap; a movement in an empty column is a no-op.
- * @param sig The controller signals; focus is written to the focus memory.
+ * @param core The controller store; focus is written to the focus memory.
  * @param der The derived state; the visible items and the focused node.
  * @returns The four focus actions.
  */
 function createFocusActions(
-  sig: RangerSignals,
+  core: RangerCore,
   der: RangerDerived,
 ): FocusActions {
   const focusIndex = (idx: number): void => {
@@ -27,7 +28,7 @@ function createFocusActions(
     if (item === undefined) {
       return;
     }
-    sig.setSel(der.activeColumn().parentId, item.id);
+    setSel(core, der.activeColumn().parentId, item.id);
   };
 
   const moveFocus = (dir: number): void => {

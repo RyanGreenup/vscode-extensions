@@ -3,8 +3,8 @@ import type { ColumnStore } from "./columns";
 import type { RangerController } from "./controller-type";
 import type { FocusActions } from "./focus-actions";
 import type { BuiltinAction } from "./keymap";
-import type { RangerSignals } from "./signals";
 import type { RangerDerived } from "./state";
+import type { RangerCore, TabData } from "./store";
 
 export interface ColumnHandlers {
   onActivate: (id: string) => void;
@@ -59,7 +59,9 @@ export interface ExtraBinding {
 }
 
 export interface KeyboardContext {
-  sig: RangerSignals;
+  core: RangerCore;
+  /** The active tab. */
+  tab: () => TabData;
   der: RangerDerived;
   store: ColumnStore;
   focus: FocusActions;

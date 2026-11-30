@@ -24,9 +24,9 @@ function createRangerController(
   options: CreateRangerControllerOptions,
 ): RangerController {
   const parts = createControllerParts(options);
-  const { sig, store, crud } = parts;
+  const { core, store, crud } = parts;
   const columnHandlers = createColumnHandlersFactory({
-    sig,
+    core,
     store,
     crud,
     onClose: options.onClose,

@@ -1,15 +1,15 @@
 import type { JSX } from "@solidjs/web";
-import type { Accessor } from "solid-js";
 
-import { For, Show } from "solid-js";
+import { For, Show, createMemo } from "solid-js";
 
 import type {
   ColumnHandlers,
-  CreatingState,
+  RangerMode,
   VaultNode,
 } from "../../../ranger-modal/src";
 import type { RangerIcons } from "./ranger-icons";
 
+import { useRanger } from "../../../ranger-modal/src";
 import { Badge } from "../../badge/src";
 import { ScrollArea } from "../../scroll-area/src";
 import {
@@ -22,17 +22,21 @@ import { RangerConfirmDelete, RangerCreateRow } from "./ranger-row-states";
 
 const SKELETON_ROW_COUNT = 8;
 
+const BROWSE: RangerMode = { kind: "browse" };
+
 interface RangerColumnProps {
+  /** The depth of the column in the stack. */
+  depth: number;
+  icons: RangerIcons;
+  label: string;
+}
+
+/** One column, read from the controller. Every member is a live getter. */
+interface ColumnView {
   activeId: string | undefined;
   columnRole: "current" | "parent" | undefined;
-  confirmDeleteId: Accessor<string | undefined>;
   /** The key that creates a note, when the data source can create one. */
   createKey: string | undefined;
-  /** Set after an attempt to create a node with no name. */
-  createInvalid: Accessor<boolean>;
-  creating: Accessor<CreatingState | undefined>;
-  /** The ids that wait for a paste. Their rows are dimmed. */
-  cutIds: Accessor<Set<string>>;
   error: string | undefined;
   handlers: ColumnHandlers;
   icons: RangerIcons;
@@ -41,13 +45,19 @@ interface RangerColumnProps {
   items: VaultNode[];
   label: string;
   loading: boolean;
-  marked: Accessor<Set<string>>;
+  /** The edit mode. Only the active column edits, so the others browse. */
+  mode: RangerMode;
   onRetry: () => void;
-  renameId: Accessor<string | undefined>;
 }
 
+/** The node the create row makes, while one is being made here. */
+const creatingIn = (
+  mode: RangerMode,
+): Extract<RangerMode, { kind: "create" }> | undefined =>
+  mode.kind === "create" ? mode : undefined;
+
 const RangerColumnHead = (
-  props: Pick<RangerColumnProps, "icons" | "items" | "label" | "loading">,
+  props: Pick<ColumnView, "icons" | "items" | "label" | "loading">,
 ): JSX.Element => (
   <div
     class="flex h-8 shrink-0 items-center justify-between gap-2 border-b px-3 text-xs font-medium text-muted-foreground"
@@ -70,51 +80,60 @@ const RangerColumnHead = (
 );
 
 const RangerColumnRows = (
-  props: RangerColumnProps & { listbox: boolean },
-): JSX.Element => (
-  // Keyed by id: a reload, or another tab, hands back new objects for the
-  // same notes, and identity keys would rebuild every row
-  <For each={props.items} keyed={(row) => row.id}>
-    {(item) => (
-      <Show
-        fallback={
-          <RangerRow
+  props: ColumnView & { listbox: boolean },
+): JSX.Element => {
+  const ranger = useRanger();
+  return (
+    // Keyed by id: a reload, or another tab, hands back new objects for the
+    // same notes, and identity keys would rebuild every row
+    <For each={props.items} keyed={(row) => row.id}>
+      {(item) => (
+        <Show
+          fallback={
+            <RangerRow
+              icons={props.icons}
+              isActive={() => item().id === props.activeId}
+              isCurrent={props.isCurrent}
+              // Each reads one key of the store: a change to another row
+              // does not run it again
+              isCut={() => item().id in ranger.state.cut}
+              isMarked={() => ranger.state.marked[item().id] === true}
+              isRenaming={() =>
+                props.mode.kind === "rename" && props.mode.id === item().id
+              }
+              item={item()}
+              listbox={props.listbox}
+              onActivate={props.handlers.onActivate}
+              onContextOpen={props.handlers.onContextOpen}
+              onHover={props.handlers.onHover}
+              onRename={props.handlers.onRename}
+            />
+          }
+          when={
+            props.mode.kind === "confirmDelete" && props.mode.id === item().id
+          }
+        >
+          <RangerConfirmDelete
             icons={props.icons}
-            isActive={() => item().id === props.activeId}
-            isCurrent={props.isCurrent}
-            isCut={() => props.cutIds().has(item().id)}
-            isMarked={() => props.marked().has(item().id)}
-            isRenaming={() => props.renameId() === item().id}
-            item={item()}
-            listbox={props.listbox}
-            onActivate={props.handlers.onActivate}
-            onContextOpen={props.handlers.onContextOpen}
-            onHover={props.handlers.onHover}
-            onRename={props.handlers.onRename}
+            name={item().name}
+            onCancel={props.handlers.onCancelDelete}
+            onConfirm={props.handlers.onConfirmDelete}
           />
-        }
-        when={props.isCurrent && props.confirmDeleteId() === item().id}
-      >
-        <RangerConfirmDelete
-          icons={props.icons}
-          name={item().name}
-          onCancel={props.handlers.onCancelDelete}
-          onConfirm={props.handlers.onConfirmDelete}
-        />
-      </Show>
-    )}
-  </For>
-);
+        </Show>
+      )}
+    </For>
+  );
+};
 
-const RangerColumnList = (props: RangerColumnProps): JSX.Element => {
+const RangerColumnList = (props: ColumnView): JSX.Element => {
   const idle = (): boolean => !props.loading && props.error === undefined;
   // A column is a listbox only while it is browsed. A create row, a rename
   // field or a delete confirmation is interactive, and a listbox must not
   // hold an interactive element.
   const browsing = (): boolean =>
-    props.creating() === undefined &&
-    props.renameId() === undefined &&
-    props.confirmDeleteId() === undefined;
+    props.mode.kind !== "create" &&
+    props.mode.kind !== "rename" &&
+    props.mode.kind !== "confirmDelete";
   const activeDescendant = (): string | undefined =>
     browsing() && props.isCurrent && props.activeId !== undefined
       ? optionId(props.activeId)
@@ -144,12 +163,12 @@ const RangerColumnList = (props: RangerColumnProps): JSX.Element => {
           />
         )}
       </Show>
-      <Show when={idle() && props.isCurrent ? props.creating() : undefined}>
+      <Show when={idle() ? creatingIn(props.mode) : undefined}>
         {(creating) => (
           <RangerCreateRow
-            creating={creating()}
+            creating={{ kind: creating().node }}
             icons={props.icons}
-            invalid={props.createInvalid}
+            invalid={() => creating().invalid}
             onCancel={props.handlers.onCreateCancel}
             onCommit={props.handlers.onCreateCommit}
           />
@@ -157,7 +176,9 @@ const RangerColumnList = (props: RangerColumnProps): JSX.Element => {
       </Show>
       <Show
         when={
-          idle() && props.items.length === 0 && props.creating() === undefined
+          idle() &&
+          props.items.length === 0 &&
+          creatingIn(props.mode) === undefined
         }
       >
         <RangerColumnEmpty createKey={props.createKey} icons={props.icons} />
@@ -169,28 +190,90 @@ const RangerColumnList = (props: RangerColumnProps): JSX.Element => {
   );
 };
 
-/** One folder of the stack: a head with its name and the list of its nodes. */
-const RangerColumn = (props: RangerColumnProps): JSX.Element => (
-  <div
-    class="group/column flex min-h-0 min-w-0 flex-col border-e"
-    data-active={props.isCurrent ? "" : undefined}
-    data-column={props.columnRole}
-    data-error={props.error === undefined ? undefined : ""}
-    data-index={props.index}
-    data-loading={props.loading ? "" : undefined}
-    data-part="column"
-  >
-    <RangerColumnHead
-      icons={props.icons}
-      items={props.items}
-      label={props.label}
-      loading={props.loading}
-    />
-    <ScrollArea class="h-auto flex-1">
-      <RangerColumnList {...props} />
-    </ScrollArea>
-  </div>
-);
+/**
+ * One folder of the stack: a head with its name and the list of its nodes.
+ * It reads its column from the controller of the nearest `RangerProvider`.
+ */
+const RangerColumn = (props: RangerColumnProps): JSX.Element => {
+  const ranger = useRanger();
+  const column = createMemo(() => ranger.tab().columns.at(props.depth));
+  const isCurrent = (): boolean => props.depth === ranger.tab().activeDepth;
+  const view: ColumnView = {
+    get activeId() {
+      return ranger.activeIdAt(props.depth);
+    },
+    get columnRole() {
+      if (isCurrent()) {
+        return "current";
+      }
+      return props.depth === ranger.tab().activeDepth - 1
+        ? "parent"
+        : undefined;
+    },
+    get createKey() {
+      return ranger.can.createNote
+        ? (ranger.keymap.createNote ?? undefined)
+        : undefined;
+    },
+    get error() {
+      return column()?.error ?? undefined;
+    },
+    get handlers() {
+      return ranger.columnHandlers(props.depth);
+    },
+    get icons() {
+      return props.icons;
+    },
+    get index() {
+      return props.depth;
+    },
+    get isCurrent() {
+      return isCurrent();
+    },
+    get items() {
+      return ranger.itemsAt(props.depth);
+    },
+    get label() {
+      return props.label;
+    },
+    get loading() {
+      return column()?.loading ?? false;
+    },
+    get mode() {
+      return isCurrent() ? ranger.state.mode : BROWSE;
+    },
+    onRetry: () => {
+      const parentId = column()?.parentId;
+      if (parentId !== undefined) {
+        // The column shows a read that fails again, so a rejection here
+        // is a fault. An event handler cannot await.
+        // oxlint-disable-next-line promise/prefer-await-to-then
+        ranger.invalidate(parentId).catch(reportError);
+      }
+    },
+  };
+  return (
+    <div
+      class="group/column flex min-h-0 min-w-0 flex-col border-e"
+      data-active={view.isCurrent ? "" : undefined}
+      data-column={view.columnRole}
+      data-error={view.error === undefined ? undefined : ""}
+      data-index={view.index}
+      data-loading={view.loading ? "" : undefined}
+      data-part="column"
+    >
+      <RangerColumnHead
+        icons={view.icons}
+        items={view.items}
+        label={view.label}
+        loading={view.loading}
+      />
+      <ScrollArea class="h-auto flex-1">
+        <RangerColumnList {...view} />
+      </ScrollArea>
+    </div>
+  );
+};
 
 export { RangerColumn };
 export type { RangerColumnProps };

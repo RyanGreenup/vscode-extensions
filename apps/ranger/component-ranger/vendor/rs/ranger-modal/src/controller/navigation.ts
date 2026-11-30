@@ -20,13 +20,13 @@ import { createRevealAction } from "./reveal";
  */
 function startNavigation(
   options: CreateRangerControllerOptions,
-  parts: Pick<ControllerParts, "sig" | "store" | "announcer">,
+  parts: Pick<ControllerParts, "core" | "store" | "announcer">,
 ): RevealAction {
-  const { sig, store } = parts;
+  const { core, store } = parts;
   const reveal = createRevealAction({
     source: options.dataSource,
     store,
-    sig,
+    core,
     announce: parts.announcer.announce,
   });
   /* The load writes the store, which the scope that creates the controller

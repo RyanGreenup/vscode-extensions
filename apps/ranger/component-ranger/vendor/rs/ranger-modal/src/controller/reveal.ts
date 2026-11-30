@@ -2,13 +2,15 @@ import type { RangerDataSource } from "../data-source";
 import type { Announce } from "../lib/announce";
 import type { VaultNode } from "../types";
 import type { ColumnStore } from "./columns";
-import type { RangerSignals } from "./signals";
+import type { RangerCore } from "./store";
+
+import { setSel } from "./store";
 
 /** What a reveal reads and writes. */
 interface RevealDeps {
   source: RangerDataSource;
   store: ColumnStore;
-  sig: RangerSignals;
+  core: RangerCore;
   announce: Announce;
 }
 
@@ -58,7 +60,7 @@ const reloadStale = (
 /**
  * Rebuilds the column stack along a resolved ancestor trail and focuses the
  * target.
- * @param deps The store and signals to write.
+ * @param deps The column stack and the store to write.
  * @param trail The ancestors of the target, root first.
  * @param target The id of the target, and whether to enter it.
  * @returns The fetches that were started.
@@ -78,9 +80,9 @@ const applyTrail = (
   /* Focus memory: each ancestor column focuses the next trail segment;
    * the target's parent column focuses the target itself. */
   for (const [depth, seg] of trail.entries()) {
-    deps.sig.setSel(parentIds[depth] ?? null, seg.id);
+    setSel(deps.core, parentIds[depth] ?? null, seg.id);
   }
-  deps.sig.setSel(ancestorIds.at(-1) ?? null, target.id);
+  setSel(deps.core, ancestorIds.at(-1) ?? null, target.id);
   deps.store.activateDepth(parentIds.length - 1);
   return jobs;
 };
@@ -90,8 +92,8 @@ const applyTrail = (
  * getPathTo, rebuild the column stack (reusing any matching prefix from
  * the cache), seed per-folder focus memory along the path, and focus the
  * target. Lives outside columns.ts because it must write selByFolder,
- * which belongs to the signal layer.
- * @param deps The data source, store, signals and announcer to use.
+ * which belongs to the tab state.
+ * @param deps The data source, column stack, store and announcer to use.
  * @returns The reveal action.
  */
 function createRevealAction(deps: RevealDeps): RevealAction {

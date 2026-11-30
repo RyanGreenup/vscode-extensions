@@ -1,9 +1,8 @@
-import type { Accessor, Store, StoreSetter } from "solid-js";
-
-import { createSignal, createStore } from "solid-js";
+import type { Accessor } from "solid-js";
 
 import type { RangerDataSource } from "../data-source";
 import type { VaultNode } from "../types";
+import type { RangerCore, RangerState, TabData } from "./store";
 
 import { detach } from "./helpers";
 
@@ -20,19 +19,12 @@ interface RangerColumn {
   error: string | null;
 }
 
-/**
- * Snapshot used to clone a store for a new tab (SPEC item 21): item
- * arrays may be shared by reference because a load assigns a new array,
- * never mutates one in place.
- */
-interface ColumnStoreSeed {
-  columns: RangerColumn[];
-  activeDepth: number;
-}
+/** Writes the columns of one tab, in a draft of the controller store. */
+type ColumnsSetter = (fn: (cols: RangerColumn[]) => void) => void;
 
 /** The navigation stack of one tab and the actions that change it. */
 interface ColumnStore {
-  columns: Store<RangerColumn[]>;
+  readonly columns: RangerColumn[];
   activeDepth: Accessor<number>;
   loadDepth: (depth: number, parentId: string | null) => Promise<void>;
   prefetch: (depth: number, folderId: string) => void;
@@ -48,8 +40,8 @@ interface ColumnStore {
 /** What the fetch helpers of one store share. */
 interface FetchDeps {
   source: RangerDataSource;
-  columns: Store<RangerColumn[]>;
-  setColumns: StoreSetter<RangerColumn[]>;
+  columns: () => RangerColumn[];
+  setColumns: ColumnsSetter;
   /*
    * Per-depth monotonically increasing fetch tokens (SPEC A.0.3): a
    * resolving fetch whose token is no longer current for its depth slot
@@ -262,7 +254,7 @@ function createInvalidation(
   // oxlint-disable-next-line eslint/require-await -- see TIMING above
   const refetchMatching = async (parentId: string | null): Promise<void> => {
     const jobs: Promise<void>[] = [];
-    for (const [depth, col] of columns.entries()) {
+    for (const [depth, col] of columns().entries()) {
       if (col.parentId === parentId) {
         jobs.push(loadDepth(depth, parentId));
       }
@@ -297,7 +289,7 @@ function createInvalidation(
 
   // oxlint-disable-next-line eslint/require-await -- see TIMING above
   const invalidateAll = async (): Promise<void> => {
-    const parentIds = new Set(columns.map((col) => col.parentId));
+    const parentIds = new Set(columns().map((col) => col.parentId));
     return Promise.all(
       [...parentIds].map((parentId) => invalidate(parentId)),
     ).then(toVoid);
@@ -309,7 +301,7 @@ function createInvalidation(
 /* Drop every column at `depth` and deeper. Reveal uses this to cut a
  * mismatched lineage before rebuilding the stack (SPEC item 10). */
 function createTruncateFrom(
-  setColumns: StoreSetter<RangerColumn[]>,
+  setColumns: ColumnsSetter,
 ): ColumnStore["truncateFrom"] {
   return (depth: number): void => {
     setColumns((cols) => {
@@ -320,23 +312,62 @@ function createTruncateFrom(
   };
 }
 
+/* The folder the active column of a tab shows. */
+const activeFolderOf = (tab: TabData): string | null | undefined =>
+  (tab.columns[tab.activeDepth] ?? tab.columns[0])?.parentId;
+
+/* The tab with this id in a state or a draft. Undefined once it closed. */
+const findTab = (state: RangerState, id: string): TabData | undefined =>
+  state.tabs.find((tab) => tab.id === id);
+
 /**
- * Creates the navigation stack of one tab.
+ * Creates the actions on the navigation stack of one tab. The stack itself
+ * lives in the controller store; this adds the fetch bookkeeping, which is
+ * not reactive.
  * @param source The data source the columns load from.
- * @param seed Columns and depth to start from, for a tab cloned from
- *   another. Without a seed the stack starts as one loading root column.
+ * @param core The controller store.
+ * @param tabId The tab whose stack this works on.
  * @returns The column store.
  */
 function createColumnStore(
   source: RangerDataSource,
-  seed?: ColumnStoreSeed,
+  core: RangerCore,
+  tabId: string,
 ): ColumnStore {
-  const [columns, setColumns] = createStore<RangerColumn[]>(
-    seed?.columns ?? [
-      { parentId: null, items: [], loading: true, error: null },
-    ],
-  );
-  const [activeDepth, setActiveDepth] = createSignal(seed?.activeDepth ?? 0);
+  const NO_COLUMNS: RangerColumn[] = [];
+  const columns = (): RangerColumn[] =>
+    findTab(core.state, tabId)?.columns ?? NO_COLUMNS;
+  /* Writes go through a draft of the whole store, so they see the queued
+   * writes of the same task, as the column store did on its own.
+   *
+   * The filter is per active column (SPEC item 13): a write that leaves
+   * the tab on another folder clears it in the same write, so no frame
+   * shows the new folder through the old filter. A tab switch does not
+   * come through here, so a filter survives switching away and back. */
+  const writeTab = (fn: (tab: TabData) => void): void => {
+    core.setState((draft) => {
+      const tab = findTab(draft, tabId);
+      if (tab !== undefined) {
+        const before = activeFolderOf(tab);
+        fn(tab);
+        if (activeFolderOf(tab) !== before) {
+          tab.filter = "";
+        }
+      }
+    });
+  };
+  const setColumns: ColumnsSetter = (fn) => {
+    writeTab((tab) => {
+      fn(tab.columns);
+    });
+  };
+  const activeDepth = (): number =>
+    findTab(core.state, tabId)?.activeDepth ?? 0;
+  const setActiveDepth = (fn: (depth: number) => number): void => {
+    writeTab((tab) => {
+      tab.activeDepth = fn(tab.activeDepth);
+    });
+  };
   const deps: FetchDeps = {
     source,
     columns,
@@ -387,11 +418,13 @@ function createColumnStore(
     setColumns((cols) => {
       last = cols.length - 1;
     });
-    setActiveDepth(Math.max(0, Math.min(depth, last)));
+    setActiveDepth(() => Math.max(0, Math.min(depth, last)));
   };
 
   return {
-    columns,
+    get columns() {
+      return columns();
+    },
     activeDepth,
     loadDepth,
     prefetch: createPrefetch(deps),
@@ -404,4 +437,4 @@ function createColumnStore(
 }
 
 export { createColumnStore, toErrorMessage };
-export type { ColumnStore, ColumnStoreSeed, RangerColumn };
+export type { ColumnStore, RangerColumn };

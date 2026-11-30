@@ -21,15 +21,16 @@ interface KeyboardContextInput {
  */
 function createKeyboardContext(input: KeyboardContextInput): KeyboardContext {
   const { options, parts } = input;
-  const { sig, crud, util, tabsState } = parts;
+  const { core, crud, util, tabsState } = parts;
   const confirmDelete = (): void => {
-    const id = sig.confirmDeleteId();
-    if (id !== undefined) {
-      detach(crud.deleteNodes([id]));
+    const { mode } = core.state;
+    if (mode.kind === "confirmDelete") {
+      detach(crud.deleteNodes([mode.id]));
     }
   };
   return {
-    sig,
+    core,
+    tab: tabsState.tab,
     der: parts.der,
     store: parts.store,
     focus: parts.focus,

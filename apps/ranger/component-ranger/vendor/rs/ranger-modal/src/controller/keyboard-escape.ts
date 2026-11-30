@@ -1,93 +1,70 @@
 import type { KeyboardContext } from "./types";
 
 import { clearPendingG } from "./keyboard-chord";
+import { BROWSE, setFilter } from "./store";
 
 type EscapeAction = (() => void) | undefined;
 
-function getRenameEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.sig.renameId() !== undefined) {
+/* Rename, create, a delete confirmation and the armed bulk bar are the
+ * modes; only one is open at a time. */
+function getModeEscapeAction(ctx: KeyboardContext): EscapeAction {
+  if (ctx.core.state.mode.kind !== "browse") {
     return () => {
-      ctx.sig.setRenameId();
-    };
-  }
-  return undefined;
-}
-
-function getCreateEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.sig.creating() !== undefined) {
-    return () => {
-      ctx.sig.setCreating();
-      ctx.sig.setCreateInvalid(false);
-    };
-  }
-  return undefined;
-}
-
-function getDeleteEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.sig.confirmDeleteId() !== undefined) {
-    return () => {
-      ctx.sig.setConfirmDeleteId();
-    };
-  }
-  return undefined;
-}
-
-function getBulkDeleteEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.sig.bulkConfirming()) {
-    return () => {
-      ctx.sig.setBulkConfirming(false);
+      ctx.core.setState((draft) => {
+        draft.mode = BROWSE;
+      });
     };
   }
   return undefined;
 }
 
 function getCutEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.sig.cutIds().size > 0) {
+  if (ctx.der.cutIds().length > 0) {
     return () => {
-      ctx.sig.setCutIds(new Set<string>());
-      ctx.sig.cutParents.clear();
+      ctx.core.setState((draft) => {
+        draft.cut = {};
+      });
     };
   }
   return undefined;
 }
 
 function getMarksEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.sig.marked().size > 0) {
+  if (ctx.der.markedIds().length > 0) {
     return () => {
-      ctx.sig.setMarked(new Set<string>());
+      ctx.core.setState((draft) => {
+        draft.marked = {};
+      });
     };
   }
   return undefined;
 }
 
 function getFilterBlurEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.sig.filterFocused()) {
+  if (ctx.core.state.filterFocused) {
     return () => {
-      ctx.sig.filterRef.current?.blur();
+      ctx.core.elements.filter?.blur();
     };
   }
   return undefined;
 }
 
 function getFilterClearEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.sig.filter() !== "") {
+  if (ctx.tab().filter !== "") {
     return () => {
-      ctx.sig.setFilter("");
+      setFilter(ctx.core, "");
     };
   }
   return undefined;
 }
 
 /* Escape resolves exactly one state per press, in this priority order
- * (SPEC item 22): rename -> create -> per-item delete confirm -> bulk
- * delete confirm -> clear cut -> clear marks -> blur filter -> clear
+ * (SPEC item 22): the open mode (rename, create, delete confirm, bulk
+ * delete confirm) -> clear cut -> clear marks -> blur filter -> clear
  * filter -> close (in handleKeyboardEscape). */
 function createEscapeAction(ctx: KeyboardContext): EscapeAction {
   const actions = [
-    getRenameEscapeAction(ctx),
-    getCreateEscapeAction(ctx),
-    getDeleteEscapeAction(ctx),
-    getBulkDeleteEscapeAction(ctx),
+    getModeEscapeAction(ctx),
     getCutEscapeAction(ctx),
     getMarksEscapeAction(ctx),
     getFilterBlurEscapeAction(ctx),

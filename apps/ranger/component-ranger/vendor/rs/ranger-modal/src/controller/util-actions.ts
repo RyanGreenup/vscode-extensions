@@ -3,17 +3,18 @@ import type { Announce } from "../lib/announce";
 import type { SortKey, VaultNode } from "../types";
 import type { ColumnStore } from "./columns";
 import type { CrudActions } from "./crud-actions";
-import type { RangerSignals } from "./signals";
 import type { RangerDerived } from "./state";
+import type { RangerCore } from "./store";
 import type { MutationCapabilities } from "./types";
 
 import { toErrorMessage } from "./columns";
 import { pluralItems } from "./constants";
 import { detach } from "./helpers";
+import { endMode, setError, setMode, setSel } from "./store";
 
 /** What the utility actions read and write. */
 interface UtilContext {
-  sig: RangerSignals;
+  core: RangerCore;
   der: RangerDerived;
   store: ColumnStore;
   source: RangerDataSource;
@@ -57,39 +58,42 @@ const createMarkActions = (
   | "confirmBulkDelete"
   | "cancelBulkDelete"
 > => {
-  const { sig, crud, can } = ctx;
+  const { core, der, crud, can } = ctx;
 
   const cycleSortKey = (): void => {
-    const next = sig.setSortKey((ky) => {
-      if (ky === "name") {
-        return "updated";
+    /* Read in the draft: it has any change queued earlier in this task. */
+    let next: SortKey = "name";
+    core.setState((draft) => {
+      if (draft.sortKey === "name") {
+        next = "updated";
+      } else if (draft.sortKey === "updated") {
+        next = "size";
       }
-      if (ky === "updated") {
-        return "size";
-      }
-      return "name";
+      draft.sortKey = next;
     });
     ctx.onSortKeyChange?.(next);
   };
 
   const clearMarks = (): void => {
-    sig.setMarked(new Set<string>());
+    core.setState((draft) => {
+      draft.marked = {};
+    });
   };
 
   /* Bulk delete confirm flow (SPEC item 16): the bar arms, then Enter or
    * the confirm button executes; Escape disarms (cascade item 22). */
   const requestBulkDelete = (): void => {
-    if (can.remove && sig.marked().size > 0) {
-      sig.setBulkConfirming(true);
+    if (can.remove && der.markedIds().length > 0) {
+      setMode(core, { kind: "bulkConfirm" });
     }
   };
 
   const confirmBulkDelete = (): void => {
-    detach(crud.deleteNodes([...sig.marked()]));
+    detach(crud.deleteNodes(der.markedIds()));
   };
 
   const cancelBulkDelete = (): void => {
-    sig.setBulkConfirming(false);
+    endMode(core, "bulkConfirm");
   };
 
   return {
@@ -109,7 +113,7 @@ const createMarkActions = (
 const createCutActions = (
   ctx: UtilContext,
 ): Pick<UtilActions, "cut" | "clearCut"> => {
-  const { sig, der, can, announce } = ctx;
+  const { core, der, can, announce } = ctx;
 
   /* Cut (SPEC item 20): the marked set when non-empty, else the focused
    * item. Each id's parent folder is recorded at cut time so paste can
@@ -118,26 +122,29 @@ const createCutActions = (
     if (!can.move) {
       return;
     }
+    const marked = der.markedIds();
     const ids =
-      sig.marked().size > 0
-        ? [...sig.marked()]
+      marked.length > 0
+        ? marked
         : [der.selectedNode()?.id].filter(
             (id): id is string => id !== undefined,
           );
     if (ids.length === 0) {
       return;
     }
-    sig.cutParents.clear();
-    for (const id of ids) {
-      sig.cutParents.set(id, der.parentOf(id) ?? der.currentFolderId());
-    }
-    sig.setCutIds(new Set(ids));
+    const cut = Object.fromEntries(
+      ids.map((id) => [id, der.parentOf(id) ?? der.currentFolderId()]),
+    );
+    core.setState((draft) => {
+      draft.cut = cut;
+    });
     announce(`${pluralItems(ids.length)} cut`);
   };
 
   const clearCut = (): void => {
-    sig.setCutIds(new Set<string>());
-    sig.cutParents.clear();
+    core.setState((draft) => {
+      draft.cut = {};
+    });
   };
 
   return { cut, clearCut };
@@ -151,19 +158,19 @@ const createCutActions = (
  * @returns The plan of the paste, or undefined when there is nothing to do.
  */
 const planPaste = (ctx: UtilContext): PastePlan | undefined => {
-  const { sig, der, source, can } = ctx;
+  const { core, der, source, can } = ctx;
   if (!can.move || source.move === undefined) {
     return undefined;
   }
-  const ids = [...sig.cutIds()];
+  const ids = der.cutIds();
   const firstId = ids.at(0);
   if (firstId === undefined) {
     return undefined;
   }
-  sig.setMutationError();
+  setError(core, undefined);
   const target = der.currentFolderId();
-  if (ids.every((id) => sig.cutParents.get(id) === target)) {
-    sig.setMutationError("Items are already in this folder");
+  if (ids.every((id) => core.state.cut[id] === target)) {
+    setError(core, "Items are already in this folder");
     return undefined;
   }
   return { ids, firstId, target };
@@ -171,19 +178,19 @@ const planPaste = (ctx: UtilContext): PastePlan | undefined => {
 
 /**
  * Rejects a target inside a cut folder's own subtree.
- * @param sig The controller signals.
+ * @param core The controller store.
  * @param target The folder to paste into.
  * @param trail The ancestors of the target, root first.
- * @returns True when the move is illegal. The error signal is set.
+ * @returns True when the move is illegal. The error is set.
  */
 const rejectOwnSubtree = (
-  sig: RangerSignals,
+  core: RangerCore,
   target: string,
   trail: readonly VaultNode[],
 ): boolean => {
-  const cutSet = sig.cutIds();
-  if (cutSet.has(target) || trail.some((node) => cutSet.has(node.id))) {
-    sig.setMutationError("Cannot move a folder into its own subtree");
+  const isCut = (id: string): boolean => id in core.state.cut;
+  if (isCut(target) || trail.some((node) => isCut(node.id))) {
+    setError(core, "Cannot move a folder into its own subtree");
     return true;
   }
   return false;
@@ -202,7 +209,7 @@ const createPaste = (
   ctx: UtilContext,
   clearCut: () => void,
 ): UtilActions["paste"] => {
-  const { sig, store, source, announce } = ctx;
+  const { core, store, source, announce } = ctx;
 
   /* Runs after a successful move: repairs the UI state, then refetches
    * the source folders and the target. */
@@ -211,7 +218,7 @@ const createPaste = (
     sourceParents: ReadonlySet<string | null>,
   ): Promise<unknown> => {
     clearCut();
-    sig.setSel(plan.target, plan.firstId);
+    setSel(core, plan.target, plan.firstId);
     announce(`Moved ${pluralItems(plan.ids.length)}`);
     return Promise.all(
       [...new Set([...sourceParents, plan.target])].map(async (parentId) => {
@@ -231,21 +238,19 @@ const createPaste = (
       try {
         trail = await source.getPathTo(target);
       } catch (error) {
-        sig.setMutationError(toErrorMessage(error));
+        setError(core, toErrorMessage(error));
         return;
       }
-      if (rejectOwnSubtree(sig, target, trail)) {
+      if (rejectOwnSubtree(core, target, trail)) {
         return;
       }
     }
-    const sourceParents = new Set(
-      ids.map((id) => sig.cutParents.get(id) ?? null),
-    );
+    const sourceParents = new Set(ids.map((id) => core.state.cut[id] ?? null));
     await store.whenIdle(target);
     try {
       await source.move(ids, target);
     } catch (error) {
-      sig.setMutationError(toErrorMessage(error));
+      setError(core, toErrorMessage(error));
       return;
     }
     await finishPaste(plan, sourceParents);
@@ -254,7 +259,7 @@ const createPaste = (
 
 /**
  * Creates the utility actions of one controller.
- * @param ctx The signals, store, data source and mutations to work on.
+ * @param ctx The store, column stack, data source and mutations to work on.
  * @returns The sort, marks, bulk delete, cut and paste actions.
  */
 function createUtilActions(ctx: UtilContext): UtilActions {

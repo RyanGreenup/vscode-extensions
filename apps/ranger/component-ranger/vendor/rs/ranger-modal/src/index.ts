@@ -15,8 +15,15 @@ export { buildHints } from "./controller/hints";
 export type { RangerHint } from "./controller/hints";
 export { DEFAULT_KEYMAP } from "./controller/keymap";
 export type { BuiltinAction, RangerKeymap } from "./controller/keymap";
-export { tabLabel } from "./controller/tab-state";
-export type { TabState } from "./controller/tab-state";
+export { tabLabel } from "./controller/store";
+export type {
+  RangerElements,
+  RangerMode,
+  RangerState,
+  TabData,
+} from "./controller/store";
+export { RangerProvider, useRanger } from "./provider";
+export type { RangerProviderProps } from "./provider";
 export type { ExtraBinding, RangerKeyContext } from "./controller/types";
 export type { RangerDataSource } from "./data-source";
 export {

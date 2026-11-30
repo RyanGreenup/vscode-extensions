@@ -21,10 +21,34 @@ const controller = createRangerController({
 ```
 
 Call `createRangerController` inside a component or a reactive root. It returns
-signals to read (`columns`, `activeDepth`, `selectedNode`, `marked`, and so on)
-and handlers to call (`columnHandlers(depth)`, `ascend`, `activateTab`, and so
-on). A view must also render `controller.Region()`, the live region that
-announces changes to a screen reader.
+one store, `state`, that holds every reactive value (the tabs and their column
+stacks, `marked`, `cut`, the edit `mode`, `sortKey`, `error`), values derived
+from it (`tab()`, `selectedNode()`, `itemsAt(depth)`, `markedIds()`, and so on),
+and actions (`columnHandlers(depth)`, `ascend`, `activateTab`, and so on). Read
+`state` like any store. Change it only through the actions. A view must also
+render `controller.Region()`, the live region that announces changes to a screen
+reader.
+
+A view made of several components can share one controller through a context
+instead of passing it down as a prop. `RangerProvider` makes the controller and
+`useRanger()` reads it:
+
+```tsx
+import { RangerProvider, useRanger } from "@rs/ranger-modal";
+
+const MarkedCount = () => {
+  const ranger = useRanger();
+  return <span>{ranger.markedIds().length} marked</span>;
+};
+
+const Browser = () => (
+  <RangerProvider options={{ dataSource, onClose, open }}>
+    <MarkedCount />
+  </RangerProvider>
+);
+```
+
+`useRanger()` throws when no `RangerProvider` is above the caller.
 
 ## Data
 

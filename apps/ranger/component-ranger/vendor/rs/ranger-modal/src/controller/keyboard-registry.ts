@@ -4,6 +4,7 @@ import type { KeyboardContext, MutationCapabilities } from "./types";
 
 import { isFolder } from "../types";
 import { detach, getCreateKind } from "./helpers";
+import { setMode } from "./store";
 
 type NavigationAction = (ctx: KeyboardContext, ev: KeyboardEvent) => void;
 
@@ -29,7 +30,7 @@ function navigateToParent(ctx: KeyboardContext): void {
  * @param ctx The keyboard context.
  */
 function focusFilterAction(ctx: KeyboardContext): void {
-  ctx.sig.filterRef.current?.focus();
+  ctx.core.elements.filter?.focus();
 }
 
 /**
@@ -72,15 +73,14 @@ function openAction(ctx: KeyboardContext, ev: KeyboardEvent): void {
 const getSelectedActionNode = (ctx: KeyboardContext): VaultNode | undefined =>
   ctx.der.selectedNode();
 
-function toggleMark(id: string, sig: KeyboardContext["sig"]): void {
-  sig.setMarked((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) {
-      next.delete(id);
+function toggleMark(id: string, core: KeyboardContext["core"]): void {
+  core.setState((draft) => {
+    if (draft.marked[id] === true) {
+      // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks are keyed by id
+      delete draft.marked[id];
     } else {
-      next.add(id);
+      draft.marked[id] = true;
     }
-    return next;
   });
 }
 
@@ -91,7 +91,7 @@ function toggleMark(id: string, sig: KeyboardContext["sig"]): void {
 function markSelectedForAction(ctx: KeyboardContext): void {
   const sel = getSelectedActionNode(ctx);
   if (sel !== undefined) {
-    toggleMark(sel.id, ctx.sig);
+    toggleMark(sel.id, ctx.core);
   }
 }
 
@@ -102,7 +102,7 @@ function markSelectedForAction(ctx: KeyboardContext): void {
 function renameSelectedForAction(ctx: KeyboardContext): void {
   const sel = getSelectedActionNode(ctx);
   if (sel !== undefined) {
-    ctx.sig.setRenameId(sel.id);
+    setMode(ctx.core, { kind: "rename", id: sel.id });
   }
 }
 
@@ -113,16 +113,20 @@ function renameSelectedForAction(ctx: KeyboardContext): void {
 function deleteSelectedForAction(ctx: KeyboardContext): void {
   const sel = getSelectedActionNode(ctx);
   if (sel !== undefined) {
-    ctx.sig.setConfirmDeleteId(sel.id);
+    setMode(ctx.core, { kind: "confirmDelete", id: sel.id });
   }
 }
 
 const beginCreateAction: NavigationAction = (ctx) => {
-  ctx.sig.setCreating({ kind: getCreateKind(false) });
+  setMode(ctx.core, {
+    kind: "create",
+    node: getCreateKind(false),
+    invalid: false,
+  });
 };
 
 const beginCreateFolderAction: NavigationAction = (ctx) => {
-  ctx.sig.setCreating({ kind: "folder" });
+  setMode(ctx.core, { kind: "create", node: "folder", invalid: false });
 };
 
 /**

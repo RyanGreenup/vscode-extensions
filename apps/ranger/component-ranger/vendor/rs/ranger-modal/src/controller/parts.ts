@@ -3,8 +3,8 @@ import type { ColumnStore } from "./columns";
 import type { CrudActions } from "./crud-actions";
 import type { FocusActions } from "./focus-actions";
 import type { CreateRangerControllerOptions } from "./options";
-import type { RangerSignals } from "./signals";
 import type { RangerDerived } from "./state";
+import type { RangerCore } from "./store";
 import type { RangerTabs } from "./tabs";
 import type { MutationCapabilities } from "./types";
 import type { UtilActions } from "./util-actions";
@@ -12,8 +12,8 @@ import type { UtilActions } from "./util-actions";
 import { createAnnouncer } from "../lib/announce";
 import { createCrudActions } from "./crud-actions";
 import { createFocusActions } from "./focus-actions";
-import { createSignals } from "./signals";
 import { createDerivedState } from "./state";
+import { createRangerCore } from "./store";
 import { createTabs } from "./tabs";
 import { createUtilActions } from "./util-actions";
 
@@ -22,8 +22,8 @@ interface ControllerParts {
   can: MutationCapabilities;
   tabsEnabled: boolean;
   announcer: Announcer;
+  core: RangerCore;
   tabsState: RangerTabs;
-  sig: RangerSignals;
   store: ColumnStore;
   der: RangerDerived;
   focus: FocusActions;
@@ -32,8 +32,8 @@ interface ControllerParts {
 }
 
 /**
- * Creates the modules of one controller, in dependency order: tabs, signals,
- * derived state, then the actions.
+ * Creates the modules of one controller, in dependency order: the store,
+ * tabs, derived state, then the actions.
  * @param options The options of the controller.
  * @returns The modules.
  */
@@ -53,17 +53,18 @@ function createControllerParts(
   const tabsEnabled = options.tabs !== false;
   const announcer = createAnnouncer();
   const { announce } = announcer;
-  const tabsState = createTabs(source);
-  const sig = createSignals({
-    initialSortKey: options.initialSortKey,
-    tabs: tabsState,
-  });
+  const core = createRangerCore(options.initialSortKey);
+  const tabsState = createTabs(source, core);
   const { store } = tabsState;
-  const der = createDerivedState(sig, store, () => tabsState.activeTab().store);
-  const focus = createFocusActions(sig, der);
-  const crud = createCrudActions({ sig, der, store, source, announce });
+  const der = createDerivedState(
+    core.state,
+    tabsState.tab,
+    tabsState.activeStore,
+  );
+  const focus = createFocusActions(core, der);
+  const crud = createCrudActions({ core, der, store, source, announce });
   const util = createUtilActions({
-    sig,
+    core,
     der,
     store,
     source,
@@ -76,8 +77,8 @@ function createControllerParts(
     can,
     tabsEnabled,
     announcer,
+    core,
     tabsState,
-    sig,
     store,
     der,
     focus,

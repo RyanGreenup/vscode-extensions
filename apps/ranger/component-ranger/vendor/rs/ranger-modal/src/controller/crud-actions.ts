@@ -2,22 +2,23 @@ import type { RangerDataSource } from "../data-source";
 import type { Announce } from "../lib/announce";
 import type { VaultNode } from "../types";
 import type { ColumnStore } from "./columns";
-import type { RangerSignals } from "./signals";
 import type { RangerDerived } from "./state";
+import type { RangerCore } from "./store";
 
 import { toErrorMessage } from "./columns";
 import { pluralItems } from "./constants";
+import { BROWSE, endMode, setError, setSel } from "./store";
 
 /* v2 M3 (plan 03): every mutation routes through the data source with
  * refetch-after-mutation (SPEC A.0.1). Actions own serialization
  * (whenIdle), source calls, invalidation, selection repair, and
  * error-preserving state on rejection: a failed mutation leaves the
  * transient UI (rename input, create row, marks) open for retry and
- * surfaces the failure through `mutationError`. */
+ * surfaces the failure through `state.error`. */
 
 /** What the mutations read and write. */
 interface CrudContext {
-  sig: RangerSignals;
+  core: RangerCore;
   der: RangerDerived;
   store: ColumnStore;
   source: RangerDataSource;
@@ -65,12 +66,12 @@ function findDeleteNeighbor(
 }
 
 /**
- * Records a failed mutation on the visible error signal.
- * @param sig The controller signals.
+ * Records a failed mutation on the visible error.
+ * @param core The controller store.
  * @param error The value the data source rejected with.
  */
-const fail = (sig: RangerSignals, error: unknown): void => {
-  sig.setMutationError(toErrorMessage(error));
+const fail = (core: RangerCore, error: unknown): void => {
+  setError(core, toErrorMessage(error));
 };
 
 /**
@@ -79,10 +80,10 @@ const fail = (sig: RangerSignals, error: unknown): void => {
  * @returns The rename action.
  */
 const createRenameNode =
-  ({ sig, der, store, source }: CrudContext): CrudActions["renameNode"] =>
+  ({ core, der, store, source }: CrudContext): CrudActions["renameNode"] =>
   async (id, newName) => {
     if (source.rename === undefined) {
-      sig.setRenameId();
+      endMode(core, "rename");
       return;
     }
     /* Unchanged name commits as a no-op without a source call (SPEC item
@@ -90,19 +91,19 @@ const createRenameNode =
      * here too. */
     const current = der.activeColumn().items.find((it) => it.id === id);
     if (current !== undefined && current.name === newName) {
-      sig.setRenameId();
+      endMode(core, "rename");
       return;
     }
-    sig.setMutationError();
+    setError(core, undefined);
     const parentId = der.currentFolderId();
     await store.whenIdle(parentId);
     try {
       await source.rename(id, newName);
     } catch (error) {
-      fail(sig, error);
+      fail(core, error);
       return;
     }
-    sig.setRenameId();
+    endMode(core, "rename");
     await store.invalidate(parentId);
   };
 
@@ -130,20 +131,26 @@ const affectedParents = (
 };
 
 /**
- * Drops deleted ids from the marks and the cut state, and closes both
- * delete confirmations.
- * @param sig The controller signals.
+ * Drops deleted ids from the marks and the cut state, and closes either
+ * delete confirmation.
+ * @param core The controller store.
  * @param ids The ids that were deleted.
  */
-const forgetDeleted = (sig: RangerSignals, ids: readonly string[]): void => {
-  const idSet = new Set(ids);
-  sig.setMarked((prev) => new Set([...prev].filter((id) => !idSet.has(id))));
-  sig.setCutIds((prev) => new Set([...prev].filter((id) => !idSet.has(id))));
-  for (const id of ids) {
-    sig.cutParents.delete(id);
-  }
-  sig.setConfirmDeleteId();
-  sig.setBulkConfirming(false);
+const forgetDeleted = (core: RangerCore, ids: readonly string[]): void => {
+  core.setState((draft) => {
+    for (const id of ids) {
+      // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks and the cut state are keyed by id
+      delete draft.marked[id];
+      // oxlint-disable-next-line typescript/no-dynamic-delete -- see above
+      delete draft.cut[id];
+    }
+    if (
+      draft.mode.kind === "confirmDelete" ||
+      draft.mode.kind === "bulkConfirm"
+    ) {
+      draft.mode = BROWSE;
+    }
+  });
 };
 
 /**
@@ -153,7 +160,7 @@ const forgetDeleted = (sig: RangerSignals, ids: readonly string[]): void => {
  */
 const createDeleteNodes =
   ({
-    sig,
+    core,
     der,
     store,
     source,
@@ -163,7 +170,7 @@ const createDeleteNodes =
     if (source.remove === undefined || ids.length === 0) {
       return;
     }
-    sig.setMutationError();
+    setError(core, undefined);
     const activeParentId = der.currentFolderId();
     const neighborId = findDeleteNeighbor(der.visibleCurrent(), ids);
     const parents = affectedParents(der, ids, activeParentId);
@@ -172,12 +179,12 @@ const createDeleteNodes =
       await source.remove(ids);
     } catch (error) {
       /* Keep marks and confirm state recoverable (SPEC item 16). */
-      fail(sig, error);
+      fail(core, error);
       return;
     }
-    forgetDeleted(sig, ids);
+    forgetDeleted(core, ids);
     if (neighborId !== undefined) {
-      sig.setSel(activeParentId, neighborId);
+      setSel(core, activeParentId, neighborId);
     }
     announce(`Deleted ${pluralItems(ids.length)}`);
     await Promise.all(
@@ -193,39 +200,46 @@ const createDeleteNodes =
  * @returns The create action.
  */
 const createCreateInCurrent =
-  ({ sig, der, store, source }: CrudContext): CrudActions["createInCurrent"] =>
+  ({ core, der, store, source }: CrudContext): CrudActions["createInCurrent"] =>
   async (kind, name) => {
     const method = kind === "folder" ? source.createFolder : source.createNote;
     if (method === undefined) {
-      sig.setCreating();
+      endMode(core, "create");
       return;
     }
+    const markInvalid = (invalid: boolean): void => {
+      core.setState((draft) => {
+        if (draft.mode.kind === "create") {
+          draft.mode.invalid = invalid;
+        }
+      });
+    };
     /* Empty and whitespace-only names are rejected inline: the create row
      * stays open and marks itself invalid (SPEC item 17). */
     const trimmed = name.trim();
     if (trimmed === "") {
-      sig.setCreateInvalid(true);
+      markInvalid(true);
       return;
     }
-    sig.setCreateInvalid(false);
-    sig.setMutationError();
+    markInvalid(false);
+    setError(core, undefined);
     const parentId = der.currentFolderId();
     await store.whenIdle(parentId);
     let created!: VaultNode;
     try {
       created = await method(parentId, trimmed);
     } catch (error) {
-      fail(sig, error);
+      fail(core, error);
       return;
     }
-    sig.setCreating();
-    sig.setSel(parentId, created.id);
+    endMode(core, "create");
+    setSel(core, parentId, created.id);
     await store.invalidate(parentId);
   };
 
 /**
  * Creates the mutations of one controller.
- * @param ctx The signals, store and data source the mutations work on.
+ * @param ctx The store, column stack and data source the mutations work on.
  * @returns The rename, delete and create actions.
  */
 function createCrudActions(ctx: CrudContext): CrudActions {

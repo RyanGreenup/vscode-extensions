@@ -4,10 +4,11 @@ import { createEffect, createMemo } from "solid-js";
 
 import type { VaultFolder, VaultNode } from "../types";
 import type { ColumnStore, RangerColumn } from "./columns";
-import type { RangerSignals } from "./signals";
+import type { RangerState, TabData } from "./store";
 
 import { isFolder, sortNodes } from "../types";
 import { PATH_DEPTH_MIN } from "./constants";
+import { getSel } from "./store";
 
 /* Root placeholder while a reveal rebuilds the column stack. */
 const EMPTY_ROOT_COLUMN: RangerColumn = {
@@ -17,8 +18,12 @@ const EMPTY_ROOT_COLUMN: RangerColumn = {
   error: null,
 };
 
-/** State derived from the signals and the column stack. */
+/** State derived from the store. */
 interface RangerDerived {
+  /** The ids of the marked items, in the order they were marked. */
+  markedIds: Accessor<string[]>;
+  /** The ids that wait for a paste. */
+  cutIds: Accessor<string[]>;
   activeColumn: Accessor<RangerColumn>;
   currentFolderId: () => string | null;
   path: Accessor<VaultFolder[]>;
@@ -35,6 +40,8 @@ interface RangerDerived {
 
 type ColumnDerived = Pick<
   RangerDerived,
+  | "markedIds"
+  | "cutIds"
   | "activeColumn"
   | "currentFolderId"
   | "path"
@@ -46,23 +53,26 @@ type ColumnDerived = Pick<
 
 type SelectionDerived = Omit<RangerDerived, keyof ColumnDerived>;
 
+/** What the derivations read. */
+interface DerivedSource {
+  state: RangerState;
+  /** The active tab. */
+  tab: () => TabData;
+}
+
 /**
  * Derivations that depend on the column stack alone: the active column, the
  * breadcrumb trail and the visible items.
- * @param sig The controller signals.
- * @param store The column stack.
+ * @param src The store and the active tab.
  * @returns The column derivations.
  */
-function createColumnDerived(
-  sig: RangerSignals,
-  store: ColumnStore,
-): ColumnDerived {
-  const activeColumn = createMemo(
-    (): RangerColumn =>
-      store.columns[store.activeDepth()] ??
-      store.columns[0] ??
-      EMPTY_ROOT_COLUMN,
-  );
+function createColumnDerived({ state, tab }: DerivedSource): ColumnDerived {
+  const markedIds = createMemo(() => Object.keys(state.marked));
+  const cutIds = createMemo(() => Object.keys(state.cut));
+  const activeColumn = createMemo((): RangerColumn => {
+    const { columns, activeDepth } = tab();
+    return columns[activeDepth] ?? columns[0] ?? EMPTY_ROOT_COLUMN;
+  });
   const currentFolderId = (): string | null => activeColumn().parentId;
 
   /* Breadcrumb trail derived from the stack (not a tree walk): for each
@@ -71,9 +81,10 @@ function createColumnDerived(
    * component (reworked in plan 02). */
   const path = createMemo((): VaultFolder[] => {
     const segments: VaultFolder[] = [];
-    for (let depth = PATH_DEPTH_MIN; depth <= store.activeDepth(); depth += 1) {
-      const parentId = store.columns.at(depth)?.parentId;
-      const item = store.columns
+    const { columns, activeDepth } = tab();
+    for (let depth = PATH_DEPTH_MIN; depth <= activeDepth; depth += 1) {
+      const parentId = columns.at(depth)?.parentId;
+      const item = columns
         .at(depth - PATH_DEPTH_MIN)
         ?.items.find((it) => it.id === parentId);
       if (item !== undefined && isFolder(item)) {
@@ -85,27 +96,28 @@ function createColumnDerived(
 
   /* Sorted (and, for the active column, filtered) items at a depth. */
   const itemsAt = (depth: number): VaultNode[] => {
-    const col = store.columns.at(depth);
+    const current = tab();
+    const col = current.columns.at(depth);
     if (col === undefined) {
       return [];
     }
     let { items } = col;
-    if (depth === store.activeDepth()) {
-      const query = sig.filter().toLowerCase();
+    if (depth === current.activeDepth) {
+      const query = current.filter.toLowerCase();
       if (query !== "") {
         items = items.filter((ch) => ch.name.toLowerCase().includes(query));
       }
     }
-    return sortNodes(items, sig.sortKey());
+    return sortNodes(items, state.sortKey);
   };
 
-  const visibleCurrent = createMemo(() => itemsAt(store.activeDepth()));
+  const visibleCurrent = createMemo(() => itemsAt(tab().activeDepth));
 
   /* Parent folder of an item currently held anywhere in the stack; used
    * by mutations to invalidate the right folders (cut/paste, bulk delete
    * of marks that live outside the active column). */
   const parentOf = (id: string): string | null | undefined => {
-    const col = store.columns.find((cl) => cl.items.some((it) => it.id === id));
+    const col = tab().columns.find((cl) => cl.items.some((it) => it.id === id));
     if (col === undefined) {
       return undefined;
     }
@@ -116,12 +128,14 @@ function createColumnDerived(
    * key bindings are inert so printable keys type normally. */
   const typing = createMemo(
     () =>
-      sig.filterFocused() ||
-      sig.renameId() !== undefined ||
-      sig.creating() !== undefined,
+      state.filterFocused ||
+      state.mode.kind === "rename" ||
+      state.mode.kind === "create",
   );
 
   return {
+    markedIds,
+    cutIds,
     activeColumn,
     currentFolderId,
     path,
@@ -135,20 +149,18 @@ function createColumnDerived(
 /**
  * Derivations that follow the focused row: the focused node, the focused id
  * of every rendered depth, the parent pane and the folder preview.
- * @param sig The controller signals.
- * @param store The column stack.
+ * @param src The store and the active tab.
  * @param col The column derivations these build on.
  * @returns The selection derivations.
  */
 function createSelectionDerived(
-  sig: RangerSignals,
-  store: ColumnStore,
+  { state, tab }: DerivedSource,
   col: ColumnDerived,
 ): SelectionDerived {
   const { activeColumn, itemsAt, visibleCurrent } = col;
 
   const selectedNode = createMemo((): VaultNode | undefined => {
-    const id = sig.getSel(activeColumn().parentId);
+    const id = getSel(tab(), activeColumn().parentId);
     const exact = visibleCurrent().find((ch) => ch.id === id);
     if (exact !== undefined) {
       return exact;
@@ -160,32 +172,35 @@ function createSelectionDerived(
    * live selection; other columns show their focus memory, falling back
    * to the folder the next column descended into (lineage highlight). */
   const activeIdAt = (depth: number): string | undefined => {
-    if (depth === store.activeDepth()) {
+    const current = tab();
+    if (depth === current.activeDepth) {
       return selectedNode()?.id;
     }
-    const column = store.columns.at(depth);
+    const column = current.columns.at(depth);
     if (column === undefined) {
       return undefined;
     }
     return (
-      sig.getSel(column.parentId) ??
-      store.columns.at(depth + PATH_DEPTH_MIN)?.parentId ??
+      getSel(current, column.parentId) ??
+      current.columns.at(depth + PATH_DEPTH_MIN)?.parentId ??
       undefined
     );
   };
 
   /* v1-compat derivations for the parent pane. */
   const parentSorted = createMemo((): VaultNode[] => {
-    if (store.activeDepth() === 0) {
+    const depth = tab().activeDepth;
+    if (depth === 0) {
       return [];
     }
-    return itemsAt(store.activeDepth() - PATH_DEPTH_MIN);
+    return itemsAt(depth - PATH_DEPTH_MIN);
   });
   const parentActiveId = createMemo((): string | undefined => {
-    if (store.activeDepth() === 0) {
+    const depth = tab().activeDepth;
+    if (depth === 0) {
       return undefined;
     }
-    return activeIdAt(store.activeDepth() - PATH_DEPTH_MIN);
+    return activeIdAt(depth - PATH_DEPTH_MIN);
   });
 
   /* Folder preview needs a fetch in v2: the focused folder's children are
@@ -196,7 +211,8 @@ function createSelectionDerived(
     if (node === undefined || !isFolder(node)) {
       return undefined;
     }
-    const next = store.columns.at(store.activeDepth() + PATH_DEPTH_MIN);
+    const current = tab();
+    const next = current.columns.at(current.activeDepth + PATH_DEPTH_MIN);
     if (
       next === undefined ||
       next.parentId !== node.id ||
@@ -205,7 +221,7 @@ function createSelectionDerived(
     ) {
       return undefined;
     }
-    return sortNodes(next.items, sig.sortKey());
+    return sortNodes(next.items, state.sortKey);
   });
 
   return {
@@ -218,22 +234,23 @@ function createSelectionDerived(
 }
 
 /**
- * Creates the state derived from the signals and the column stack, and
- * starts the effect that prefetches the children of the focused folder.
- * @param sig The controller signals.
- * @param store The column stack.
+ * Creates the state derived from the store, and starts the effect that
+ * prefetches the children of the focused folder.
+ * @param state The controller store.
+ * @param tab The active tab.
  * @param activeStore The column stack of the active tab itself. The effect
- *   reads it where it tracks, then loads through it: `store` resolves the
- *   active tab on each call, which is a reactive read.
+ *   reads it where it tracks, then loads through it: the tab facade
+ *   resolves the active tab on each call, which is a reactive read.
  * @returns The derived state.
  */
 function createDerivedState(
-  sig: RangerSignals,
-  store: ColumnStore,
+  state: RangerState,
+  tab: () => TabData,
   activeStore: Accessor<ColumnStore>,
 ): RangerDerived {
-  const col = createColumnDerived(sig, store);
-  const selection = createSelectionDerived(sig, store, col);
+  const src: DerivedSource = { state, tab };
+  const col = createColumnDerived(src);
+  const selection = createSelectionDerived(src, col);
 
   /* The per-column filter-clear effect lives per tab in tabs.ts (SPEC
    * items 13 and 21): scoped there, a tab switch cannot fire it. */
@@ -249,7 +266,7 @@ function createDerivedState(
         return null;
       }
       return {
-        depth: store.activeDepth() + PATH_DEPTH_MIN,
+        depth: tab().activeDepth + PATH_DEPTH_MIN,
         folderId: node.id,
         target: activeStore(),
       };

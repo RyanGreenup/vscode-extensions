@@ -3,7 +3,7 @@ import type { Accessor } from "solid-js";
 
 import { For, Show } from "solid-js";
 
-import type { TabState } from "../../../ranger-modal/src";
+import type { TabData } from "../../../ranger-modal/src";
 import type { RangerIcons } from "./ranger-icons";
 
 import { tabLabel } from "../../../ranger-modal/src";
@@ -21,7 +21,7 @@ interface RangerTabBarProps {
   onNewTab: () => void;
   /** The name of a tab that sits at the root. */
   rootLabel: string;
-  tabs: Accessor<TabState[]>;
+  tabs: Accessor<TabData[]>;
 }
 
 /**

@@ -4,9 +4,9 @@ import type { Accessor } from "solid-js";
 import { dynamic } from "@solidjs/web";
 import { Show } from "solid-js";
 
-import type { RangerController } from "../../../ranger-modal/src";
 import type { RangerIcons } from "./ranger-icons";
 
+import { useRanger } from "../../../ranger-modal/src";
 import { ActionBarSeparator, ActionBarValue } from "../../action-bar/src";
 import { Alert, AlertDescription } from "../../alert/src";
 import { Button } from "../../button/src";
@@ -100,7 +100,6 @@ const RangerMutationError = (props: RangerMutationErrorProps): JSX.Element => (
 );
 
 interface RangerOverlaysProps {
-  ctrl: RangerController;
   icons: RangerIcons;
 }
 
@@ -109,21 +108,22 @@ interface RangerOverlaysProps {
  * message of a change that failed, and the live region of the controller.
  */
 const RangerOverlays = (props: RangerOverlaysProps): JSX.Element => {
-  const Region = dynamic(() => props.ctrl.Region);
+  const ranger = useRanger();
+  const Region = dynamic(() => ranger.Region);
   return (
     <>
-      <Show when={props.ctrl.marked().size > 0}>
+      <Show when={ranger.markedIds().length > 0}>
         <RangerBulkBar
-          canRemove={props.ctrl.can.remove}
-          confirming={props.ctrl.bulkConfirming}
-          count={props.ctrl.marked().size}
+          canRemove={ranger.can.remove}
+          confirming={() => ranger.state.mode.kind === "bulkConfirm"}
+          count={ranger.markedIds().length}
           icons={props.icons}
-          onClear={props.ctrl.clearMarks}
-          onConfirmDelete={props.ctrl.confirmBulkDelete}
-          onRequestDelete={props.ctrl.requestBulkDelete}
+          onClear={ranger.clearMarks}
+          onConfirmDelete={ranger.confirmBulkDelete}
+          onRequestDelete={ranger.requestBulkDelete}
         />
       </Show>
-      <Show when={props.ctrl.mutationError()}>
+      <Show when={ranger.state.error}>
         {(message) => (
           <RangerMutationError icons={props.icons} message={message()} />
         )}

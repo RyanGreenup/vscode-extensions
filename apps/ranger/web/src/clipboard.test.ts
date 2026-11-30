@@ -37,11 +37,11 @@ const stubController = (): Stub => {
     clearMarks: vi.fn<() => void>(() => {
       marked.clear();
     }),
-    cutIds: () => cut,
+    cutIds: () => [...cut],
     invalidate: vi.fn<() => Promise<void>>(async () => {
       await Promise.resolve();
     }),
-    marked: () => marked,
+    markedIds: () => [...marked],
     paste: vi.fn<() => Promise<void>>(async () => {
       await Promise.resolve();
     }),

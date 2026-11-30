@@ -7,11 +7,12 @@ import { G_TIMEOUT_MS } from "./constants";
  * @param ctx The keyboard context.
  */
 function clearPendingG(ctx: KeyboardContext): void {
-  if (ctx.sig.gTimerRef.current !== undefined) {
-    clearTimeout(ctx.sig.gTimerRef.current);
-    ctx.sig.gTimerRef.current = undefined;
+  const { chord } = ctx.core;
+  if (chord.timer !== undefined) {
+    clearTimeout(chord.timer);
+    chord.timer = undefined;
   }
-  ctx.sig.setPendingG(false);
+  chord.pending = false;
 }
 
 /**
@@ -20,10 +21,11 @@ function clearPendingG(ctx: KeyboardContext): void {
  */
 function armPendingG(ctx: KeyboardContext): void {
   clearPendingG(ctx);
-  ctx.sig.setPendingG(true);
-  ctx.sig.gTimerRef.current = setTimeout(() => {
-    ctx.sig.setPendingG(false);
-    ctx.sig.gTimerRef.current = undefined;
+  const { chord } = ctx.core;
+  chord.pending = true;
+  chord.timer = setTimeout(() => {
+    chord.pending = false;
+    chord.timer = undefined;
   }, G_TIMEOUT_MS);
 }
 

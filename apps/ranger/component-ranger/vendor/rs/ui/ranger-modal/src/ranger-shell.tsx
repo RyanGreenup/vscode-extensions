@@ -3,15 +3,11 @@ import type { JSX } from "@solidjs/web";
 import { Dialog as ArkDialog } from "@ark-ui/solid/dialog";
 import { createMemo } from "solid-js";
 
-import type {
-  RangerController,
-  VaultFolder,
-  VaultNode,
-} from "../../../ranger-modal/src";
+import type { VaultFolder, VaultNode } from "../../../ranger-modal/src";
 import type { RangerPreviewTransition } from "./ranger-columns";
 import type { RangerIcons } from "./ranger-icons";
 
-import { ROOT_KEY } from "../../../ranger-modal/src";
+import { ROOT_KEY, useRanger } from "../../../ranger-modal/src";
 import { ownButtonKeys } from "./keys";
 import { RangerChrome } from "./ranger-chrome";
 import { RangerColumns } from "./ranger-columns";
@@ -25,7 +21,6 @@ interface RangerShellProps {
   class: string;
   /** Receives the content element, which the dialog focuses when it opens. */
   contentRef: (element: HTMLElement) => void;
-  ctrl: RangerController;
   footerHints: (() => JSX.Element) | undefined;
   icons: RangerIcons;
   onClose: () => void;
@@ -41,11 +36,12 @@ interface RangerShellProps {
  * and gives focus back to the opener when it closes.
  */
 const RangerShell = (props: RangerShellProps): JSX.Element => {
+  const ranger = useRanger();
   // The root crumb, then the folders down to the active column, so the
   // index of a crumb is the depth of its column
   const crumbPath = createMemo((): VaultFolder[] => [
     { id: ROOT_KEY, kind: "folder", name: props.title },
-    ...props.ctrl.path(),
+    ...ranger.path(),
   ]);
   return (
     <ArkDialog.Content
@@ -60,14 +56,12 @@ const RangerShell = (props: RangerShellProps): JSX.Element => {
     >
       <RangerChrome
         alwaysShowTabs={props.alwaysShowTabs}
-        ctrl={props.ctrl}
         icons={props.icons}
         onClose={props.onClose}
         path={crumbPath()}
         title={props.title}
       />
       <RangerColumns
-        ctrl={props.ctrl}
         icons={props.icons}
         preview={props.preview}
         previewTransition={props.previewTransition}
@@ -75,11 +69,11 @@ const RangerShell = (props: RangerShellProps): JSX.Element => {
       />
       <RangerFooter
         hints={props.footerHints}
-        keymap={props.ctrl.keymap}
+        keymap={ranger.keymap}
         path={crumbPath()}
-        selectedNode={props.ctrl.selectedNode()}
+        selectedNode={ranger.selectedNode()}
       />
-      <RangerOverlays ctrl={props.ctrl} icons={props.icons} />
+      <RangerOverlays icons={props.icons} />
     </ArkDialog.Content>
   );
 };

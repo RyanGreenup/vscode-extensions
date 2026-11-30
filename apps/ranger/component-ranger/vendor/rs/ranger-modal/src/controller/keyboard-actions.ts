@@ -32,7 +32,7 @@ function handlePreviewScroll(ctx: KeyboardContext, ev: KeyboardEvent): boolean {
   if (direction === undefined) {
     return false;
   }
-  const el = ctx.sig.previewRef.current;
+  const el = ctx.core.elements.preview;
   if (el !== undefined) {
     el.scrollTop += direction * PREVIEW_SCROLL_FRACTION * el.clientHeight;
   }
@@ -80,12 +80,13 @@ function handleEnterConfirm(ctx: KeyboardContext, ev: KeyboardEvent): boolean {
   if (ev.key !== "Enter") {
     return false;
   }
-  if (ctx.sig.confirmDeleteId() !== undefined) {
+  const { kind } = ctx.core.state.mode;
+  if (kind === "confirmDelete") {
     ctx.confirmDelete();
     ev.preventDefault();
     return true;
   }
-  if (ctx.sig.bulkConfirming()) {
+  if (kind === "bulkConfirm") {
     ctx.confirmBulkDelete();
     ev.preventDefault();
     return true;
@@ -134,7 +135,7 @@ function handleKeyboardAction(
     ctx.keyToAction.get(getActionForKey(ev)) ?? ALIAS_ACTIONS[ev.key];
   /* Any key other than a second chord prefix cancels a pending prefix;
    * the interrupting key still performs its own action. */
-  const hadPendingG = ctx.sig.pendingG();
+  const hadPendingG = ctx.core.chord.pending;
   if (actionName !== "jumpFirst") {
     clearPendingG(ctx);
   }

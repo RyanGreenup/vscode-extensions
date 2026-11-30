@@ -1,6 +1,5 @@
 import type {
   ControllerDerived,
-  ControllerSignals,
   ControllerTabs,
   ControllerUtil,
   RangerController,
@@ -9,6 +8,7 @@ import type { CreateRangerControllerOptions } from "./options";
 import type { ControllerParts } from "./parts";
 
 import { DEFAULT_MAX_VISIBLE_COLUMNS } from "./constants";
+import { setFilter } from "./store";
 
 /** What the controller object is assembled from. */
 interface FacadeInput {
@@ -19,24 +19,9 @@ interface FacadeInput {
   columnHandlers: RangerController["columnHandlers"];
 }
 
-const signalMembers = (sig: ControllerParts["sig"]): ControllerSignals => ({
-  filter: sig.filter,
-  setFilter: sig.setFilter,
-  setFilterFocused: sig.setFilterFocused,
-  sortKey: sig.sortKey,
-  marked: sig.marked,
-  renameId: sig.renameId,
-  confirmDeleteId: sig.confirmDeleteId,
-  creating: sig.creating,
-  filterRef: sig.filterRef,
-  previewRef: sig.previewRef,
-  cutIds: sig.cutIds,
-  bulkConfirming: sig.bulkConfirming,
-  mutationError: sig.mutationError,
-  createInvalid: sig.createInvalid,
-});
-
 const derivedMembers = (der: ControllerParts["der"]): ControllerDerived => ({
+  markedIds: der.markedIds,
+  cutIds: der.cutIds,
   path: der.path,
   currentFolderId: der.currentFolderId,
   activeColumn: der.activeColumn,
@@ -64,8 +49,6 @@ const utilMembers = (util: ControllerParts["util"]): ControllerUtil => ({
 const tabMembers = (
   tabsState: ControllerParts["tabsState"],
 ): ControllerTabs => ({
-  tabs: tabsState.tabs,
-  activeTabIndex: tabsState.activeTabIndex,
   newTab: tabsState.newTab,
   closeTab: tabsState.closeTab,
   activateTab: tabsState.activateTab,
@@ -95,15 +78,19 @@ const createMaxVisibleColumns =
  */
 function buildController(input: FacadeInput): RangerController {
   const { options, parts } = input;
-  const { store, focus, announcer } = parts;
+  const { core, store, focus, announcer } = parts;
   return {
-    ...signalMembers(parts.sig),
-    /* Getter: the facade resolves the ACTIVE tab's column stack per
-     * access; a plain property would freeze tab 0's store proxy. */
-    get columns() {
-      return store.columns;
+    state: core.state,
+    tab: parts.tabsState.tab,
+    elements: core.elements,
+    setFilter: (value: string): void => {
+      setFilter(core, value);
     },
-    activeDepth: store.activeDepth,
+    setFilterFocused: (focused: boolean): void => {
+      core.setState((draft) => {
+        draft.filterFocused = focused;
+      });
+    },
     descend: store.descend,
     ascend: store.ascend,
     reveal: input.reveal,

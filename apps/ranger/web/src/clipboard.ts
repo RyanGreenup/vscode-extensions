@@ -47,9 +47,9 @@ const selection = (
   controller: RangerController,
   focused: VaultNode | undefined,
 ): string[] => {
-  const marked = controller.marked();
-  if (marked.size > 0) {
-    return [...marked];
+  const marked = controller.markedIds();
+  if (marked.length > 0) {
+    return marked;
   }
   return focused === undefined ? [] : [focused.id];
 };
@@ -97,7 +97,7 @@ const createClipboard = (copy: CopyItems): Clipboard => {
   const paste: ExtraBinding = {
     key: PASTE_KEY,
     run: ({ activeFolderId, controller }) => {
-      if (controller.cutIds().size > 0) {
+      if (controller.cutIds().length > 0) {
         copied = [];
         // The controller reports the move, and any error, itself.
         runPaste(controller, controller.paste);

@@ -6,16 +6,17 @@ import { pluralItems } from "./constants";
 
 /**
  * Live-region announcements (SPEC item 28). Centralized as effects on the
- * signals the actions already drive, so the action layer stays lean:
+ * state the actions already drive, so the action layer stays lean:
  * - active column load start/finish (polite) and load failure (assertive)
- * - mutation failures mirror the visible mutationError (assertive)
+ * - mutation failures mirror the visible `state.error` (assertive)
  * - a delete confirmation prompt (assertive)
  * @param parts The modules of the controller.
  */
 function setupAnnouncements(
-  parts: Pick<ControllerParts, "sig" | "der" | "announcer">,
+  parts: Pick<ControllerParts, "core" | "der" | "announcer">,
 ): void {
-  const { sig, der } = parts;
+  const { state } = parts.core;
+  const { der } = parts;
   const { announce } = parts.announcer;
 
   let wasLoading = false;
@@ -42,7 +43,7 @@ function setupAnnouncements(
     },
   );
   createEffect(
-    () => sig.mutationError(),
+    () => state.error,
     (message) => {
       if (message !== undefined) {
         announce(message, "assertive");
@@ -52,11 +53,11 @@ function setupAnnouncements(
   createEffect(
     /* The name to confirm, or null when no delete waits for confirmation. */
     () => {
-      const id = sig.confirmDeleteId();
-      if (id === undefined) {
+      const { mode } = state;
+      if (mode.kind !== "confirmDelete") {
         return null;
       }
-      const node = der.activeColumn().items.find((it) => it.id === id);
+      const node = der.activeColumn().items.find((it) => it.id === mode.id);
       return node?.name ?? "item";
     },
     (name) => {

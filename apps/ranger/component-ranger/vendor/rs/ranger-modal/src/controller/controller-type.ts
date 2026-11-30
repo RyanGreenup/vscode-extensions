@@ -1,46 +1,26 @@
+import type { Accessor, Store } from "solid-js";
+
 import type { Announcer } from "../lib/announce";
 import type { ColumnStore } from "./columns";
 import type { ResolvedKeymap } from "./keymap";
 import type { RevealAction } from "./reveal";
-import type { RangerSignals } from "./signals";
 import type { RangerDerived } from "./state";
+import type { RangerElements, RangerState, TabData } from "./store";
 import type { RangerTabs } from "./tabs";
 import type { ColumnHandlers, MutationCapabilities } from "./types";
 import type { UtilActions } from "./util-actions";
 
-/** The signals the controller exposes. */
-type ControllerSignals = Pick<
-  RangerSignals,
-  | "filter"
-  | "setFilter"
-  | "setFilterFocused"
-  | "sortKey"
-  | "marked"
-  | "renameId"
-  | "confirmDeleteId"
-  | "creating"
-  | "filterRef"
-  | "previewRef"
-  | "cutIds"
-  | "bulkConfirming"
-  | "mutationError"
-  | "createInvalid"
->;
-
 /** The column stack actions the controller exposes. */
 type ControllerStore = Pick<
   ColumnStore,
-  | "activeDepth"
-  | "descend"
-  | "ascend"
-  | "activateDepth"
-  | "invalidate"
-  | "invalidateAll"
+  "descend" | "ascend" | "activateDepth" | "invalidate" | "invalidateAll"
 >;
 
 /** The derived state the controller exposes. */
 type ControllerDerived = Pick<
   RangerDerived,
+  | "markedIds"
+  | "cutIds"
   | "path"
   | "currentFolderId"
   | "activeColumn"
@@ -67,28 +47,31 @@ type ControllerUtil = Pick<
   | "paste"
 >;
 
-/** The tab state and actions the controller exposes. */
+/** The tab actions the controller exposes. */
 type ControllerTabs = Pick<
   RangerTabs,
-  | "tabs"
-  | "activeTabIndex"
-  | "newTab"
-  | "closeTab"
-  | "activateTab"
-  | "nextTab"
-  | "prevTab"
+  "newTab" | "closeTab" | "activateTab" | "nextTab" | "prevTab"
 >;
 
 /** The headless controller of one ranger modal. */
 interface RangerController
   extends
-    ControllerSignals,
     ControllerStore,
     ControllerDerived,
     ControllerUtil,
     ControllerTabs,
     Announcer {
-  readonly columns: ColumnStore["columns"];
+  /**
+   * Every reactive value of the controller. Read it in a tracking scope
+   * like any store; change it only through the actions here.
+   */
+  readonly state: Store<RangerState>;
+  /** The active tab: its column stack, focus memory and filter. */
+  tab: Accessor<TabData>;
+  /** The DOM elements the keys act on. The view sets them. */
+  elements: RangerElements;
+  setFilter: (value: string) => void;
+  setFilterFocused: (focused: boolean) => void;
   reveal: RevealAction;
   focusNext: () => void;
   focusPrev: () => void;
@@ -104,7 +87,6 @@ interface RangerController
 
 export type {
   ControllerDerived,
-  ControllerSignals,
   ControllerStore,
   ControllerTabs,
   ControllerUtil,
