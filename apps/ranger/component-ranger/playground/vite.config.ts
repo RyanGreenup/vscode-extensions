@@ -12,6 +12,8 @@ export default defineConfig({
   plugins: [
     solid({
       diagnostics: true,
+      // vault-fs.ts is a "use server" module: the ranger reads the disk.
+      serverFunctions: true,
       start: { document: "src/document.tsx" },
     }),
     tailwindcss(),

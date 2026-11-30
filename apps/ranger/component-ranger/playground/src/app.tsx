@@ -2,33 +2,49 @@ import type { Component } from "solid-js";
 
 import { createSignal, For, Show } from "solid-js";
 
-import type { VaultNote } from "../../src";
+import type { RangerDataSource, VaultNote } from "../../src";
 
 import { RangerModal } from "../../src";
-import { createMockDataSource } from "../../vendor/rs/ranger-modal/src/testing";
 import { Button } from "../../vendor/rs/ui/button/src";
-import { createFixture } from "./fixture";
 // oxlint-disable-next-line import/no-unassigned-import
 import "./style.css";
+import {
+  createFolder,
+  createNote,
+  getChildren,
+  getPathTo,
+  move,
+  remove,
+  rename,
+} from "./vault-fs";
 
-/** Random latency so the loading states are visible. */
-const LATENCY_MIN_MS = 80;
-const LATENCY_SPREAD_MS = 320;
 const MAX_LOG_LINES = 8;
 
-const sampleLatency = (): number =>
-  LATENCY_MIN_MS + Math.round(Math.random() * LATENCY_SPREAD_MS);
+/**
+ * A data source over the real file system. Each method is a server
+ * function from `vault-fs.ts`, so the client calls it over RPC and the dev
+ * server touches the disk.
+ *
+ * @returns The data source.
+ */
+const createRangerDataSource = (): RangerDataSource => ({
+  getChildren,
+  getPathTo,
+  createNote,
+  createFolder,
+  rename,
+  remove,
+  move,
+});
 
 /**
- * The playground: a button that opens the ranger modal over a mock vault,
+ * The playground: a button that opens the ranger modal over the file system,
  * and a log of the notes opened from it.
  *
  * @returns The page.
  */
 const App: Component = () => {
-  const dataSource = createMockDataSource(createFixture(), {
-    latency: sampleLatency,
-  });
+  const dataSource = createRangerDataSource();
   const [open, setOpen] = createSignal(true);
   const [opened, setOpened] = createSignal<string[]>([]);
 
@@ -42,8 +58,9 @@ const App: Component = () => {
       <header class="flex flex-col items-center gap-2 text-center">
         <h1 class="text-2xl font-semibold">Ranger modal playground</h1>
         <p class="text-muted-foreground max-w-prose text-sm">
-          A mock vault with random latency. Move with h/j/k/l, filter with f,
-          press Enter on a note to open it and Escape to close.
+          The real file system, rooted at RANGER_ROOT or the directory the dev
+          server started in. Move with h/j/k/l, filter with f, press Enter on a
+          note to open it and Escape to close.
         </p>
       </header>
 

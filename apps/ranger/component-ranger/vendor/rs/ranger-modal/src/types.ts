@@ -6,7 +6,7 @@
  */
 /* oxlint-disable sonarjs/no-redundant-optional -- public contract accepts both a missing key and an explicit undefined */
 /** A note: a leaf of the vault tree. */
-interface VaultNote {
+export interface VaultNote {
   id: string;
   kind: "note";
   name: string;
@@ -23,7 +23,7 @@ interface VaultNote {
 /* oxlint-enable sonarjs/no-redundant-optional */
 
 /** A folder of the vault tree. Its children come from the data source. */
-interface VaultFolder {
+export interface VaultFolder {
   id: string;
   kind: "folder";
   name: string;
