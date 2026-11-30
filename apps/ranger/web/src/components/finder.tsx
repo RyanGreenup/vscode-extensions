@@ -178,6 +178,10 @@ const FinderBody = (
       return;
     }
     event.preventDefault();
+    // A VS Code webview passes every key that reaches its window on to the
+    // workbench, handled or not, so Ctrl+P would also open Quick Open and
+    // Ctrl+K would start a chord. A handled key stops here.
+    event.stopPropagation();
   };
   return (
     <div class="flex min-h-0 flex-col" data-part="finder">
@@ -215,8 +219,8 @@ const FinderBody = (
       <div class="flex justify-between gap-3 border-t px-3 py-1.5 text-xs text-muted-foreground">
         <span data-part="finder-count">{state.status()}</span>
         <span>
-          enter reveal &middot; ctrl+enter open &middot; ctrl+j/k move &middot;
-          esc close
+          enter reveal &middot; ctrl+enter open &middot; up/down, ctrl+n/p,
+          ctrl+j/k move &middot; esc close
         </span>
       </div>
     </div>

@@ -78,7 +78,8 @@ const FinderRow = (props: FinderRowProps): JSX.Element => {
       class="flex h-6 cursor-default items-center gap-3 rounded-md px-2 font-mono text-[13px] whitespace-nowrap data-selected:bg-accent data-selected:text-accent-foreground"
       data-index={props.index}
       data-part="finder-result"
-      data-selected={props.selected ? "" : undefined}
+      // The design system's data-selected variant matches "true" only.
+      data-selected={props.selected ? "true" : undefined}
       id={props.id}
       onClick={() => {
         props.onPick();
