@@ -25,13 +25,14 @@ It then uninstalls every extension in `$rejected`, and fails if any
 
 ### Microsoft extensions
 
-Extensions from the publishers in `$marketplace` (`ms-python`, `ms-toolsai`,
-...) come from the Visual Studio Marketplace, so you get Microsoft's own builds
-on the day they are released. `scripts/fetch-marketplace.mjs` picks the newest
-stable release for this platform whose `engines.vscode` accepts your editor
-version, plus its dependencies from the same publishers. It never fetches an ID
-in `$rejected`; this matters because the Marketplace `ms-python.python` lists
-Pylance in its extension pack.
+blah Extensions from the publishers in `$marketplace` (`ms-python`,
+`ms-toolsai`, ...) come from the Visual Studio Marketplace, so you get
+Microsoft's own builds on the day they are released.
+`scripts/fetch-marketplace.mjs` picks the newest stable release for this
+platform whose `engines.vscode` accepts your editor version, plus its
+dependencies from the same publishers. It never fetches an ID in `$rejected`;
+this matters because the Marketplace `ms-python.python` lists Pylance in its
+extension pack.
 
 Turn this off with the second argument, `just install codium openvsx`, or with
 `PACK_SOURCE=openvsx`. The editor then takes these extensions from Open VSX like

@@ -40,7 +40,11 @@ export const window: {
   showQuickPick: Mock;
   showTextDocument: Mock;
   showWarningMessage: Mock;
-  tabGroups: { all: { tabs: unknown[] }[]; close: Mock };
+  tabGroups: {
+    all: { tabs: unknown[] }[];
+    close: Mock;
+    onDidChangeTabs: Mock;
+  };
 } = {
   activeTextEditor: undefined,
   onDidChangeActiveTextEditor: vi.fn<() => unknown>(disposable),
@@ -55,6 +59,7 @@ export const window: {
   tabGroups: {
     all: [],
     close: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+    onDidChangeTabs: vi.fn<() => unknown>(disposable),
   },
 };
 

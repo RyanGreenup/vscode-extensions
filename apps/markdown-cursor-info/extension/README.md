@@ -67,9 +67,11 @@ maximizes that group. A region is one of these:
 - a footnote's body
 - a section
 
-Save writes the region back into the document and closes the tab. That includes
-`:w` in vscode-neovim. Closing the tab also closes its group, so the old layout
-returns and the cursor goes back where it was.
+Save writes the region back into the document and keeps the tab open, as `:w`
+does in the plugin's popup. To leave, close the tab: `ZZ` or `:wq` saves and
+closes, `:q` closes, and `:q!` closes without saving. Closing the tab also
+closes its group, so the old layout returns and the cursor goes back where it
+was.
 
 `ctrl+c` discards the edit and closes the tab. That works in vscode-neovim's
 normal mode, or in plain VS Code with nothing selected.

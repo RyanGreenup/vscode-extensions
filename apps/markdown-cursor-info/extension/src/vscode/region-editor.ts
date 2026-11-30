@@ -4,7 +4,9 @@
 //
 // The tab's document lives on a file system of its own, so every save, `:w`
 // in vscode-neovim included, arrives here as a write and goes back into the
-// source document through the library. Nothing is written to disk.
+// source document through the library. Nothing is written to disk. As in the
+// plugin, a save keeps the tab open: `ZZ` or `:wq` saves and then closes it,
+// and however the tab closes, the cursor goes back to the source.
 
 import type { RegionRequest } from "@ryangreenup/markdown-cursor-info-lib";
 import type {
@@ -37,6 +39,8 @@ interface Session {
   content: Uint8Array;
   mtime: number;
   request: RegionRequest;
+  /** Set once the cursor went back to the source, or must not. */
+  returned: boolean;
 }
 
 /** The region tabs, and the file system their documents live on. */
@@ -81,25 +85,21 @@ const returnToSource = async (request: RegionRequest): Promise<void> => {
 };
 
 /**
- * Close a region's tab, which takes its group and the maximized layout. The
- * session stays until VS Code closes the document: it still reads the file
- * back after a save.
+ * Back to the source once, whichever of the tab or the document goes first.
+ * Called from event listeners, which nothing awaits.
  */
-const closeRegion = async (
-  sessions: Map<string, Session>,
-  uri: UriType,
-): Promise<void> => {
-  const tab = tabFor(uri);
-  const session = sessions.get(uri.path);
-  if (tab !== undefined) {
-    await window.tabGroups.close(tab);
+const returnOnce = (session: Session | undefined): void => {
+  if (session === undefined || session.returned) {
+    return;
   }
-  if (session !== undefined) {
-    await returnToSource(session.request);
-  }
+  session.returned = true;
+  // oxlint-disable-next-line promise/prefer-await-to-then
+  returnToSource(session.request).catch(() => {
+    // The source was closed meanwhile; there is nothing to go back to.
+  });
 };
 
-/** Save the tab's text into the source; the tab closes once that is done. */
+/** Save the tab's text into the source. The tab stays open, as `:w` would. */
 const writeRegion = async (
   sessions: Map<string, Session>,
   uri: UriType,
@@ -117,13 +117,6 @@ const writeRegion = async (
   }
   session.content = content;
   session.mtime = Date.now();
-  // Closing from inside the write would wait on the save still in flight.
-  setTimeout(() => {
-    // oxlint-disable-next-line promise/prefer-await-to-then
-    closeRegion(sessions, uri).catch(() => {
-      // The tab was already closed by hand.
-    });
-  }, 0);
 };
 
 const createProvider = (
@@ -174,13 +167,19 @@ const openRegion = async (
   const uri = Uri.from({ path: request.path, scheme: REGION_SCHEME });
   const open = tabFor(uri);
   if (open !== undefined) {
-    // A second press on the same region: start again from the document.
+    // A second press on the same region: start again from the document,
+    // without the old tab's close sending the cursor back to the source.
+    const previous = sessions.get(uri.path);
+    if (previous !== undefined) {
+      previous.returned = true;
+    }
     await window.tabGroups.close(open);
   }
   sessions.set(uri.path, {
     content: encoder.encode(request.text),
     mtime: Date.now(),
     request,
+    returned: false,
   });
   // A document VS Code still caches from an earlier tab on the same region
   // would otherwise come back with its old text.
@@ -197,18 +196,18 @@ const openRegion = async (
   await commands.executeCommand("workbench.action.toggleMaximizeEditorGroup");
 };
 
-/** Discard the active region tab and go back to the source. */
-const abortRegion = async (sessions: Map<string, Session>): Promise<void> => {
-  const uri = window.activeTextEditor?.document.uri;
-  if (uri?.scheme !== REGION_SCHEME) {
+/** Discard the active region tab; closing it goes back to the source. */
+const abortRegion = async (): Promise<void> => {
+  if (window.activeTextEditor?.document.uri.scheme !== REGION_SCHEME) {
     return;
   }
-  const session = sessions.get(uri.path);
   await commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
-  if (session !== undefined) {
-    await returnToSource(session.request);
-  }
 };
+
+const regionUri = (tab: Tab): UriType | undefined =>
+  tab.input instanceof TabInputText && tab.input.uri.scheme === REGION_SCHEME
+    ? tab.input.uri
+    : undefined;
 
 /**
  * Create the region editor and register its file system.
@@ -225,15 +224,34 @@ const createRegionEditor = (): RegionEditor => {
     createProvider(sessions, changes),
   );
 
-  const closed = workspace.onDidCloseTextDocument((document) => {
-    if (document.uri.scheme === REGION_SCHEME) {
-      sessions.delete(document.uri.path);
+  // `ZZ`, `:q`, the abort key, a click on the tab's cross: every way out
+  // ends here.
+  const tabsClosed = window.tabGroups.onDidChangeTabs((event) => {
+    for (const tab of event.closed) {
+      const uri = regionUri(tab);
+      if (uri !== undefined && tabFor(uri) === undefined) {
+        returnOnce(sessions.get(uri.path));
+      }
     }
   });
 
+  // The session outlives the tab until VS Code closes the document, which
+  // still reads the file back after a save. A tab reopened on the same
+  // region keeps the document, and its new session, open.
+  const closed = workspace.onDidCloseTextDocument((document) => {
+    const { uri } = document;
+    if (uri.scheme !== REGION_SCHEME || tabFor(uri) !== undefined) {
+      return;
+    }
+    const session = sessions.get(uri.path);
+    sessions.delete(uri.path);
+    returnOnce(session);
+  });
+
   return {
-    abort: () => abortRegion(sessions),
+    abort: abortRegion,
     dispose: () => {
+      tabsClosed.dispose();
       closed.dispose();
       registration.dispose();
       changes.dispose();

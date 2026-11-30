@@ -18,6 +18,7 @@ const EXTENSION_ID = "ryangreenup.markdown-cursor-info";
 const PREFIX = "markdown-cursor-info.";
 const POLL_MS = 50;
 const POLL_TRIES = 100;
+const REGION = "markdown-org-region";
 
 /**
  * Open an untitled markdown document with the cursor at a 0-based position.
@@ -45,7 +46,7 @@ const openMarkdown = async (
 const run = (command: string, ...args: unknown[]): Promise<unknown> =>
   Promise.resolve(commands.executeCommand(`${PREFIX}${command}`, ...args));
 
-/** Wait until a condition holds; the region tab closes after its save. */
+/** Wait until a condition holds, such as a closed tab's group going away. */
 const until = async (condition: () => boolean): Promise<void> => {
   for (let tries = 0; tries < POLL_TRIES && !condition(); tries += 1) {
     // oxlint-disable-next-line no-await-in-loop -- polling, one wait at a time
@@ -128,13 +129,13 @@ describe("markdown org mode", () => {
     );
   });
 
-  it("edits a code block in a maximized tab and writes it back on save", async () => {
+  it("writes a code block back on save, and returns to the source on close", async () => {
     const source = await openMarkdown("# A\n\n```python\nx = 1\n```\n", 3, 0);
 
     await run("editRegion");
 
     const region = window.activeTextEditor;
-    assert.equal(region?.document.uri.scheme, "markdown-org-region");
+    assert.equal(region?.document.uri.scheme, REGION);
     assert.equal(region.document.languageId, "python");
     assert.equal(region.document.getText(), "x = 1");
 
@@ -142,12 +143,26 @@ describe("markdown org mode", () => {
       edit.insert(new Position(0, 5), "\ny = 2");
     });
     await region.document.save();
-    await until(() => window.tabGroups.all.length === 1);
 
     assert.equal(
       source.document.getText(),
       "# A\n\n```python\nx = 1\ny = 2\n```\n",
     );
+    // A save keeps the tab, as `:w` keeps the plugin's popup.
+    assert.equal(window.activeTextEditor?.document.uri.scheme, REGION);
+
+    // What `ZZ` does after its save. Only the region tab may close.
+    await commands.executeCommand("workbench.action.closeActiveEditor");
+    await until(() => window.tabGroups.all.length === 1);
+    // Back in the source, on the line the region was opened from.
+    await until(
+      () =>
+        window.activeTextEditor?.document.uri.toString() ===
+          source.document.uri.toString() &&
+        window.activeTextEditor.selection.active.line === 3,
+    );
+
+    assert.equal(window.tabGroups.all[0]?.tabs.length, 1);
   });
 
   it("discards a region edit", async () => {
