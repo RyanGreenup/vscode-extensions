@@ -16,5 +16,15 @@ export default defineConfig({
         "vitest/require-test-timeout": "off",
       },
     },
+    {
+      // A fake of the `vscode` module has to mirror its shape: several
+      // classes in one module, and constructors as wide as the real ones.
+      files: ["tests/fixtures/vscode.ts"],
+      rules: {
+        "eslint/max-classes-per-file": "off",
+        "eslint/max-params": "off",
+        "import/exports-last": "off",
+      },
+    },
   ],
 });

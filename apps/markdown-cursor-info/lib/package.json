@@ -2,7 +2,7 @@
   "name": "@ryangreenup/markdown-cursor-info-lib",
   "version": "0.0.1",
   "private": true,
-  "description": "Show the range of the markdown element under the cursor",
+  "description": "Org-mode editing for markdown: promote, demote, tables, links, footnotes, code blocks and regions",
   "license": "MIT",
   "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
   "files": [
@@ -28,9 +28,20 @@
   },
   "dependencies": {
     "@types/mdast": "catalog:",
+    "@types/unist": "catalog:",
+    "mdast-util-directive": "catalog:",
     "mdast-util-from-markdown": "catalog:",
+    "mdast-util-frontmatter": "catalog:",
     "mdast-util-gfm": "catalog:",
-    "micromark-extension-gfm": "catalog:"
+    "mdast-util-math": "catalog:",
+    "mdast-util-to-markdown": "catalog:",
+    "micromark-extension-directive": "catalog:",
+    "micromark-extension-frontmatter": "catalog:",
+    "micromark-extension-gfm": "catalog:",
+    "micromark-extension-math": "catalog:",
+    "neverthrow": "catalog:",
+    "prettier": "catalog:",
+    "unist-util-visit": "catalog:"
   },
   "devDependencies": {
     "@ryangreenup/oxlint-config": "workspace:*",

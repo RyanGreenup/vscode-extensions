@@ -73,9 +73,22 @@ catalog:
   highlight.js: ^11.12.0
   # Markdown parsing with source positions, used by apps/markdown-cursor-info.
   "@types/mdast": ^4.0.4
+  "@types/unist": ^3.0.3
   mdast-util-from-markdown: ^2.1.0
   mdast-util-gfm: ^3.1.0
   micromark-extension-gfm: ^3.0.0
+  mdast-util-directive: ^3.1.0
+  mdast-util-frontmatter: ^2.0.1
+  mdast-util-math: ^3.0.0
+  mdast-util-to-markdown: ^2.1.2
+  micromark-extension-directive: ^4.0.0
+  micromark-extension-frontmatter: ^2.0.0
+  micromark-extension-math: ^3.1.0
+  unist-util-visit: ^5.1.0
+  # Table layout and the Result type, for the org-mode edits ported from
+  # markdown-org-mode.nvim.
+  neverthrow: ^8.2.0
+  prettier: ^3.9.6
   # Schemas for packages/webview-channel protocols.
   zod: ^4.6.7
   # The design system that apps/ranger/web vendors from the nov-14 component

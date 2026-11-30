@@ -145,6 +145,18 @@ map("x", ">", ">gv", opts)
 map("x", "J", ":m '>+1<CR>gv=gv", opts)
 map("x", "K", ":m '<-2<CR>gv=gv", opts)
 
+-- Markdown org mode: leaving insert mode lines up the table under the cursor,
+-- as markdown-org-mode.nvim does. The command checks the language itself and
+-- says nothing off a table. Its other keys are VS Code keybindings, which
+-- reach the extension in every mode; the <C-c> chords need ctrl+c left out of
+-- vscode-neovim.ctrlKeysForNormalMode, which package.json does.
+vim.api.nvim_create_autocmd("InsertLeave", {
+  group = vim.api.nvim_create_augroup("markdown_org_mode", { clear = true }),
+  callback = function()
+    require("vscode").action("markdown-cursor-info.formatTableQuiet")
+  end,
+})
+
 -- Highlight on yank, as LazyVim does.
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = vim.api.nvim_create_augroup("highlight_yank", { clear = true }),

@@ -1,14 +1,17 @@
 {
   "name": "markdown-cursor-info",
-  "displayName": "Markdown Cursor Info",
+  "displayName": "Markdown Org Mode",
   "version": "0.0.1",
   "private": true,
-  "description": "Show the range of the markdown element under the cursor",
+  "description": "Org-mode editing for markdown: promote and demote outlines, tables, links, footnotes, admonitions, code blocks run in place, and regions edited in their own tab",
   "categories": [
     "Other"
   ],
   "keywords": [
-    "markdown"
+    "markdown",
+    "org-mode",
+    "outline",
+    "table"
   ],
   "license": "MIT",
   "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
@@ -49,14 +52,286 @@
       {
         "command": "markdown-cursor-info.describeElement",
         "title": "Describe Element Under Cursor",
-        "category": "Markdown Cursor Info"
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.promote",
+        "title": "Promote Heading or List Item",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.demote",
+        "title": "Demote Heading or List Item",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.promoteSubtree",
+        "title": "Promote Heading or List Item with Children",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.demoteSubtree",
+        "title": "Demote Heading or List Item with Children",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.insertSibling",
+        "title": "Insert Heading or List Item Below",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.insertChild",
+        "title": "Insert Child Heading or List Item",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.toggleTodo",
+        "title": "Toggle TODO/DONE",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.completeAllTodos",
+        "title": "Mark Every TODO as DONE",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.dwimAtPoint",
+        "title": "Run Block, Format Table or Toggle TODO at Cursor",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.executeCodeBlock",
+        "title": "Run Code Block",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.editRegion",
+        "title": "Edit Region in a Maximized Tab",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.editCodeBlock",
+        "title": "Edit Code Block in a Maximized Tab",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.editListItem",
+        "title": "Edit List Item in a Maximized Tab",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.editHeading",
+        "title": "Edit Section in a Maximized Tab",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.editAdmonition",
+        "title": "Edit Admonition in a Maximized Tab",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.editMath",
+        "title": "Edit Math Block in a Maximized Tab",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.editFootnote",
+        "title": "Edit Footnote in a Maximized Tab",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.abortRegion",
+        "title": "Discard Region Edit and Close Tab",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.formatTable",
+        "title": "Format Table",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.formatTableQuiet",
+        "title": "Format Table Quietly",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.insertTableColumn",
+        "title": "Insert Table Column",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.insertTableRow",
+        "title": "Insert Table Row",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.createTable",
+        "title": "Create Table",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.nextCell",
+        "title": "Next Table Cell",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.previousCell",
+        "title": "Previous Table Cell",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.insertAdmonition",
+        "title": "Insert Admonition",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.insertFootnote",
+        "title": "Insert Footnote",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.insertLink",
+        "title": "Insert or Edit Link",
+        "category": "Markdown Org Mode"
+      },
+      {
+        "command": "markdown-cursor-info.linkToReference",
+        "title": "Convert Link to Reference",
+        "category": "Markdown Org Mode"
       }
     ],
     "keybindings": [
       {
         "command": "markdown-cursor-info.describeElement",
         "key": "ctrl+shift+alt+i",
-        "mac": "cmd+shift+alt+i",
+        "when": "editorTextFocus && editorLangId == markdown",
+        "mac": "cmd+shift+alt+i"
+      },
+      {
+        "command": "markdown-cursor-info.promote",
+        "key": "alt+h",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "markdown-cursor-info.demote",
+        "key": "alt+l",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "markdown-cursor-info.promoteSubtree",
+        "key": "alt+shift+h",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "markdown-cursor-info.demoteSubtree",
+        "key": "alt+shift+l",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "markdown-cursor-info.insertSibling",
+        "key": "alt+enter",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.mode == normal",
+        "args": {
+          "modal": true
+        }
+      },
+      {
+        "command": "markdown-cursor-info.insertSibling",
+        "key": "alt+enter",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.mode != normal"
+      },
+      {
+        "command": "markdown-cursor-info.insertChild",
+        "key": "alt+shift+enter",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.mode == normal",
+        "args": {
+          "modal": true
+        }
+      },
+      {
+        "command": "markdown-cursor-info.insertChild",
+        "key": "alt+shift+enter",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.mode != normal"
+      },
+      {
+        "command": "markdown-cursor-info.editRegion",
+        "key": "alt+e",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "markdown-cursor-info.abortRegion",
+        "key": "ctrl+c",
+        "when": "editorTextFocus && resourceScheme == markdown-org-region && !editorHasSelection && (neovim.mode == normal || !neovim.init)"
+      },
+      {
+        "command": "markdown-cursor-info.dwimAtPoint",
+        "key": "ctrl+c ctrl+c",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.init && resourceScheme != markdown-org-region && neovim.mode == normal"
+      },
+      {
+        "command": "markdown-cursor-info.insertLink",
+        "key": "ctrl+c ctrl+l",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.init && resourceScheme != markdown-org-region && neovim.mode != insert"
+      },
+      {
+        "command": "markdown-cursor-info.linkToReference",
+        "key": "ctrl+c ctrl+r",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.init && resourceScheme != markdown-org-region && neovim.mode == normal"
+      },
+      {
+        "command": "markdown-cursor-info.createTable",
+        "key": "ctrl+c shift+\\",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.init && resourceScheme != markdown-org-region && neovim.mode == normal",
+        "args": {
+          "modal": true
+        }
+      },
+      {
+        "command": "markdown-cursor-info.createTable",
+        "key": "ctrl+c shift+\\",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.init && resourceScheme != markdown-org-region && neovim.mode == visual"
+      },
+      {
+        "command": "markdown-cursor-info.formatTable",
+        "key": "alt+t",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "markdown-cursor-info.insertTableColumn",
+        "key": "alt+shift+right",
+        "when": "editorTextFocus && editorLangId == markdown && markdown-cursor-info.inTable"
+      },
+      {
+        "command": "markdown-cursor-info.insertTableRow",
+        "key": "alt+shift+down",
+        "when": "editorTextFocus && editorLangId == markdown && markdown-cursor-info.inTable"
+      },
+      {
+        "command": "markdown-cursor-info.nextCell",
+        "key": "tab",
+        "when": "editorTextFocus && editorLangId == markdown && markdown-cursor-info.inTable && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !editorTabMovesFocus && (neovim.mode == insert || !neovim.init)"
+      },
+      {
+        "command": "markdown-cursor-info.previousCell",
+        "key": "shift+tab",
+        "when": "editorTextFocus && editorLangId == markdown && markdown-cursor-info.inTable && !suggestWidgetVisible && !inSnippetMode && !inlineSuggestionVisible && !editorTabMovesFocus && (neovim.mode == insert || !neovim.init)"
+      },
+      {
+        "command": "markdown-cursor-info.insertAdmonition",
+        "key": "alt+a",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.mode == normal",
+        "args": {
+          "modal": true
+        }
+      },
+      {
+        "command": "markdown-cursor-info.insertAdmonition",
+        "key": "alt+a",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.mode != insert && neovim.mode != normal"
+      },
+      {
+        "command": "markdown-cursor-info.insertFootnote",
+        "key": "alt+f",
         "when": "editorTextFocus && editorLangId == markdown"
       }
     ],
@@ -65,11 +340,220 @@
         {
           "command": "markdown-cursor-info.describeElement",
           "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.promote",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.demote",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.promoteSubtree",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.demoteSubtree",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.insertSibling",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.insertChild",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.toggleTodo",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.completeAllTodos",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.dwimAtPoint",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.executeCodeBlock",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.editRegion",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.editCodeBlock",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.editListItem",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.editHeading",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.editAdmonition",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.editMath",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.editFootnote",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.abortRegion",
+          "when": "resourceScheme == markdown-org-region"
+        },
+        {
+          "command": "markdown-cursor-info.formatTable",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.formatTableQuiet",
+          "when": "false"
+        },
+        {
+          "command": "markdown-cursor-info.insertTableColumn",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.insertTableRow",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.createTable",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.nextCell",
+          "when": "false"
+        },
+        {
+          "command": "markdown-cursor-info.previousCell",
+          "when": "false"
+        },
+        {
+          "command": "markdown-cursor-info.insertAdmonition",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.insertFootnote",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.insertLink",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "markdown-cursor-info.linkToReference",
+          "when": "editorLangId == markdown"
         }
       ]
+    },
+    "configuration": {
+      "title": "Markdown Org Mode",
+      "properties": {
+        "markdown-cursor-info.keepWithinList": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Refuse a promote that would take a list item out of its list, such as `- bar` under `1. foo`, which would start a new list that no demote can undo."
+        },
+        "markdown-cursor-info.linkReference": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Write a new link as `[text]` with a `[text]: url` definition below its block. Off writes `[text](url)`. Existing links keep their spelling."
+        },
+        "markdown-cursor-info.footnoteKeyLength": {
+          "type": "integer",
+          "default": 7,
+          "minimum": 1,
+          "description": "How many hex characters of a footnote content hash become its key. A key already taken widens on its own."
+        },
+        "markdown-cursor-info.admonitionTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "NOTE",
+            "TIP",
+            "IMPORTANT",
+            "WARNING",
+            "CAUTION"
+          ],
+          "description": "Callout types offered when inserting an admonition, in menu order."
+        },
+        "markdown-cursor-info.outputMode": {
+          "type": "string",
+          "enum": [
+            "stdout",
+            "combined",
+            "separate"
+          ],
+          "default": "stdout",
+          "enumDescriptions": [
+            "What the program printed; on failure its exit code and traceback.",
+            "Stdout and stderr together, always.",
+            "Two blocks, tagged stream=stdout and stream=stderr."
+          ],
+          "markdownDescription": "What running a code block writes back. A block overrides it with `results=<mode>` on its fence."
+        },
+        "markdown-cursor-info.executeTimeoutMs": {
+          "type": "integer",
+          "default": 10000,
+          "minimum": 1,
+          "description": "Milliseconds a code block may run before it is killed. Output printed before then is kept."
+        },
+        "markdown-cursor-info.interpreters": {
+          "type": "object",
+          "default": {},
+          "markdownDescription": "Add a language, or change how one runs. Keys are lowercased info-string tags; values are `{ \"command\": \"uv\", \"args\": [\"run\", \"python\"], \"extension\": \".py\" }`.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "command",
+              "args",
+              "extension"
+            ],
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "extension": {
+                "type": "string"
+              },
+              "input": {
+                "type": "string",
+                "enum": [
+                  "file",
+                  "evcxr"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
-  "activationEvents": [],
+  "activationEvents": [
+    "onFileSystem:markdown-org-region",
+    "onLanguage:markdown"
+  ],
   "engines": {
     "vscode": "^1.143.0"
   }

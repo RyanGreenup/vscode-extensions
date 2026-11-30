@@ -30,8 +30,9 @@ describe("activate", () => {
 
     activate(context);
 
+    // The commands, the region file system, and two cursor listeners.
     expect(context.subscriptions).toHaveLength(
-      Object.keys(commandTable).length,
+      Object.keys(commandTable).length + 3,
     );
   });
 });
