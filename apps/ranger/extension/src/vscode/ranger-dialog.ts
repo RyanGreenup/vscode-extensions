@@ -13,13 +13,23 @@ import {
 } from "@ryangreenup/webview-channel";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { commands, Uri, ViewColumn, window, workspace } from "vscode";
+import {
+  commands,
+  TabInputCustom,
+  TabInputNotebook,
+  TabInputText,
+  Uri,
+  ViewColumn,
+  window,
+  workspace,
+} from "vscode";
 
 import type { PageFiles } from "../core/file-finder.js";
 
 import { pageHtml } from "../core/html.js";
+import { fileToReveal, REVEAL_CURRENT_FILE_EACH_TIME } from "../core/reveal.js";
 import { toggleAction } from "../core/toggle.js";
-import { idUri } from "./workspace-files.js";
+import { idUri, uriId } from "./workspace-files.js";
 
 /** The panel's view type. */
 const VIEW_TYPE = "ranger.browser";
@@ -95,6 +105,17 @@ const returnFocus = async (previous: TextEditor | undefined): Promise<void> => {
     selection: previous.selection,
     viewColumn: previous.viewColumn ?? ViewColumn.Active,
   });
+};
+
+// The page id of the file in the active tab: a text file, a notebook, or a
+// file in a custom editor such as an image preview.
+const activeFileId = (): string | undefined => {
+  const input = window.tabGroups.activeTabGroup.activeTab?.input;
+  return input instanceof TabInputText ||
+    input instanceof TabInputNotebook ||
+    input instanceof TabInputCustom
+    ? uriId(input.uri)
+    : undefined;
 };
 
 // A new panel in the given group, with focus. retainContextWhenHidden keeps
@@ -252,6 +273,34 @@ const handlePage = (
 };
 
 /**
+ * Tell the page that the browser is shown, and which file to select: the
+ * current file for a new page, and for a running one when
+ * REVEAL_CURRENT_FILE_EACH_TIME is set. A running page reloads its folders
+ * first; a new page loads them anyway, and the channel holds the message
+ * until it is ready.
+ *
+ * @param channel - The channel to the page.
+ * @param currentFileId - The page id of the file in the active editor.
+ * @param firstOpen - Whether the page was just made.
+ */
+const selectFile = (
+  channel: HostChannel<typeof rangerProtocol>,
+  currentFileId: string | undefined,
+  firstOpen: boolean,
+): void => {
+  const revealId = fileToReveal({
+    currentFileId,
+    eachTime: REVEAL_CURRENT_FILE_EACH_TIME,
+    firstOpen,
+  });
+  if (!firstOpen) {
+    channel.send("refresh", { revealId });
+  } else if (revealId !== undefined) {
+    channel.send("reveal", { id: revealId });
+  }
+};
+
+/**
  * Build the file browser dialog.
  *
  * The panel is created with retainContextWhenHidden, so when the dialog is
@@ -278,19 +327,21 @@ const createRangerDialog = (options: RangerDialogOptions): RangerDialog => {
   const wiring: Wiring = { assetRoot, channel, extensionUri, state };
 
   // Bring the panel to the front of a group with focus, moving it there
-  // when it is in another group.
-  const showPanel = (column: ViewColumn): WebviewPanel => {
-    if (state.panel !== undefined) {
+  // when it is in another group, and tell the page which file to select.
+  const showPanel = (column: ViewColumn, currentFileId?: string): void => {
+    const firstOpen = state.panel === undefined;
+    if (state.panel === undefined) {
+      adoptPanel(wiring, newPanel(assetRoot, column));
+    } else {
       state.panel.reveal(column, false);
-      channel.send("refresh");
-      return state.panel;
     }
-    return adoptPanel(wiring, newPanel(assetRoot, column));
+    selectFile(channel, currentFileId, firstOpen);
   };
 
   const open = async (): Promise<void> => {
     // Note what had focus, and where, before the panel takes it.
     const previous = window.activeTextEditor;
+    const currentFileId = activeFileId();
     const home = window.tabGroups.activeTabGroup.viewColumn;
     const groupCount = window.tabGroups.all.length;
     try {
@@ -304,7 +355,7 @@ const createRangerDialog = (options: RangerDialogOptions): RangerDialog => {
       // column: ViewColumn.Active can still mean the old group here.
       await commands.executeCommand("workbench.action.newGroupRight");
       const column = COLUMNS[COLUMNS.indexOf(home) + 1] ?? ViewColumn.Beside;
-      showPanel(column);
+      showPanel(column, currentFileId);
       await commands.executeCommand(
         "workbench.action.toggleMaximizeEditorGroup",
       );

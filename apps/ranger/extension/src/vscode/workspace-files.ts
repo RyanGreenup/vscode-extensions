@@ -31,7 +31,7 @@ import type {
 import type { FileLocation } from "../core/file-ids.js";
 
 import { excludedNames } from "../core/excludes.js";
-import { parseId } from "../core/file-ids.js";
+import { formatId, locationBelow, parseId } from "../core/file-ids.js";
 
 const toStat = (stat: {
   readonly mtime: number;
@@ -277,4 +277,19 @@ const createWorkspaceFiles = (): FileSystemPort => ({
  */
 const idUri = (id: string): Uri => locationUri(parseId(id));
 
-export { createWorkspaceFiles, idUri, locationUri };
+/**
+ * The page id of a file or folder in the workspace.
+ *
+ * @param uri - Its URI.
+ * @returns Its id, or undefined when it is not in a workspace folder.
+ */
+const uriId = (uri: Uri): string | undefined => {
+  const folder = workspace.getWorkspaceFolder(uri);
+  const location =
+    folder === undefined
+      ? undefined
+      : locationBelow(folder.index, folder.uri.path, uri.path);
+  return location === undefined ? undefined : formatId(location);
+};
+
+export { createWorkspaceFiles, idUri, locationUri, uriId };

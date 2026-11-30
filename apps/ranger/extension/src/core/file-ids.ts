@@ -85,12 +85,35 @@ const isWithin = (location: FileLocation, folder: FileLocation): boolean =>
   folder.path.length <= location.path.length &&
   folder.path.every((name, depth) => location.path[depth] === name);
 
+/**
+ * The location of a path below a workspace folder. Both paths are URI
+ * paths, "/"-separated.
+ *
+ * @param root - The index of the workspace folder.
+ * @param folderPath - The workspace folder's path.
+ * @param path - The path of a file or folder.
+ * @returns Its location, or undefined when the path is not below the folder.
+ */
+const locationBelow = (
+  root: number,
+  folderPath: string,
+  path: string,
+): FileLocation | undefined => {
+  const base = folderPath.endsWith("/") ? folderPath : `${folderPath}/`;
+  if (path !== folderPath && !path.startsWith(base)) {
+    return undefined;
+  }
+  const names = path.slice(base.length).split("/");
+  return { path: names.filter((name) => name !== ""), root };
+};
+
 export {
   ancestorsOf,
   childOf,
   type FileLocation,
   formatId,
   isWithin,
+  locationBelow,
   nameOf,
   parseId,
 };

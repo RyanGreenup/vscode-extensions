@@ -6,7 +6,10 @@ import { Uri, workspace } from "vscode";
 
 import { createFileBrowser } from "../../src/core/file-browser.js";
 import { createFileFinder } from "../../src/core/file-finder.js";
-import { createWorkspaceFiles } from "../../src/vscode/workspace-files.js";
+import {
+  createWorkspaceFiles,
+  uriId,
+} from "../../src/vscode/workspace-files.js";
 
 const port = createWorkspaceFiles();
 const browser = createFileBrowser(port);
@@ -92,5 +95,14 @@ describe("file operations on workspace.fs", () => {
     await assert.rejects(async () => {
       await workspace.fs.stat(Uri.joinPath(folderUri(), "archive"));
     });
+  });
+
+  it("gives a file in the workspace its page id, and nothing outside it", () => {
+    const file = Uri.joinPath(folderUri(), "docs", "a.md");
+    const outside = Uri.file("/not/in/the/workspace.md");
+
+    assert.equal(uriId(file), "0:docs/a.md");
+    assert.equal(uriId(folderUri()), "0:");
+    assert.equal(uriId(outside), undefined);
   });
 });

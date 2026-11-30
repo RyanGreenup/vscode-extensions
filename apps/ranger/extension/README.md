@@ -17,6 +17,13 @@ the dialog first.
 Closing the dialog's group relies on `workbench.editor.closeEmptyGroups`, which
 is on by default. With it off, the emptied group stays behind, maximized.
 
+Opening the browser selects the file you were editing, so you start next to it.
+The first opening always does this. Later openings do too while
+`REVEAL_CURRENT_FILE_EACH_TIME` in `src/core/reveal.ts` is `true` (the default);
+set it to `false` to have them keep the selection where you left it. Files
+outside the workspace folders, and editors without a file, leave the selection
+alone.
+
 ## Keys
 
 The keys come from the ranger controller (see `apps/ranger/web/README.md`). The

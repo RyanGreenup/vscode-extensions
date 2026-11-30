@@ -1,10 +1,12 @@
+import type { RangerController } from "@ryangreenup/component-ranger";
+
 import {
   createHostChannel,
   createTransportPair,
 } from "@ryangreenup/webview-channel";
 import { describe, expect, it, vi } from "vitest";
 
-import { createChannelDataSource } from "./data-source";
+import { createChannelDataSource, listenForRefresh } from "./data-source";
 import { createMemoryChannel } from "./host";
 import { rangerProtocol } from "./protocol";
 
@@ -18,9 +20,11 @@ const NOTE = {
   updated: "2026-11-27 18:00",
 } as const;
 
-// The page's data source, with a host channel playing the extension.
+// The page's channel and data source, with a host channel playing the
+// extension.
 const connect = (): {
   host: ReturnType<typeof createHostChannel<typeof rangerProtocol>>;
+  page: ReturnType<typeof createMemoryChannel>;
   source: ReturnType<typeof createChannelDataSource>;
 } => {
   const [hostEnd, pageEnd] = createTransportPair();
@@ -28,7 +32,29 @@ const connect = (): {
   host.attach(hostEnd);
   const page = createMemoryChannel(pageEnd);
   page.ready();
-  return { host, source: createChannelDataSource(page) };
+  return { host, page, source: createChannelDataSource(page) };
+};
+
+// The parts of the controller that listenForRefresh uses, recording the
+// order of the calls.
+const stubController = (): {
+  readonly calls: string[];
+  readonly controller: RangerController;
+} => {
+  const calls: string[] = [];
+  const stub = {
+    invalidateAll: vi.fn<() => Promise<void>>(async () => {
+      await Promise.resolve();
+      calls.push("invalidateAll");
+    }),
+    reveal: vi.fn<(id: string) => Promise<void>>(async (id) => {
+      await Promise.resolve();
+      calls.push(`reveal ${id}`);
+    }),
+  };
+  // A stand-in with only the members above; the rest are never called.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  return { calls, controller: stub as unknown as RangerController };
 };
 
 describe("createChannelDataSource", () => {
@@ -94,5 +120,56 @@ describe("createChannelDataSource", () => {
     await expect(source.createFolder?.("0:", "docs")).rejects.toThrow(
       "docs already exists",
     );
+  });
+});
+
+describe("listenForRefresh", () => {
+  it("reloads the folders, then selects the file the extension names", async () => {
+    const { host, page } = connect();
+    const { calls, controller } = stubController();
+    listenForRefresh(page, () => controller);
+
+    host.send("refresh", { revealId: NOTE.id });
+
+    await vi.waitFor(() => {
+      expect(calls).toStrictEqual(["invalidateAll", `reveal ${NOTE.id}`]);
+    });
+  });
+
+  it("only reloads when no file is named", async () => {
+    const { host, page } = connect();
+    const { calls, controller } = stubController();
+    listenForRefresh(page, () => controller);
+
+    host.send("refresh", {});
+
+    await vi.waitFor(() => {
+      expect(calls).toStrictEqual(["invalidateAll"]);
+    });
+  });
+
+  it("selects the file of a reveal", async () => {
+    const { host, page } = connect();
+    const { calls, controller } = stubController();
+    listenForRefresh(page, () => controller);
+
+    host.send("reveal", { id: NOTE.id });
+
+    await vi.waitFor(() => {
+      expect(calls).toStrictEqual([`reveal ${NOTE.id}`]);
+    });
+  });
+
+  it("stops listening", async () => {
+    const { host, page } = connect();
+    const { calls, controller } = stubController();
+    const stop = listenForRefresh(page, () => controller);
+
+    stop();
+    host.send("reveal", { id: NOTE.id });
+    host.send("refresh", {});
+    await Promise.resolve();
+
+    expect(calls).toStrictEqual([]);
   });
 });

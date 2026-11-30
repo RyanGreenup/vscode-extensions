@@ -34,9 +34,17 @@ const createChannelDataSource = (channel: HostChannel): RangerDataSource => ({
   },
 });
 
+// A file the browser cannot show (deleted, or hidden by files.exclude) leaves
+// the selection where it was, and a folder that fails to load shows its own
+// error, so these failures are not announced.
+const ignore = (): void => {
+  // See above.
+};
+
 /**
- * Reload the open folders whenever the extension shows the browser again:
- * files may have changed meanwhile.
+ * Reload the open folders whenever the extension shows the browser again
+ * (files may have changed meanwhile), and select the file the extension
+ * names: the one in the editor the browser was opened from.
  *
  * @param channel - The channel to the extension.
  * @param controller - The browser's controller, once it is made.
@@ -45,17 +53,25 @@ const createChannelDataSource = (channel: HostChannel): RangerDataSource => ({
 const listenForRefresh = (
   channel: HostChannel,
   controller: () => RangerController | undefined,
-): (() => void) =>
-  channel.on("refresh", () => {
-    runTask(
-      async () => {
-        await controller()?.invalidateAll();
-      },
-      () => {
-        // A folder that fails to load shows its own error.
-      },
-    );
+): (() => void) => {
+  const stopRefresh = channel.on("refresh", ({ revealId }) => {
+    runTask(async () => {
+      await controller()?.invalidateAll();
+      if (revealId !== undefined) {
+        await controller()?.reveal(revealId);
+      }
+    }, ignore);
   });
+  const stopReveal = channel.on("reveal", ({ id }) => {
+    runTask(async () => {
+      await controller()?.reveal(id);
+    }, ignore);
+  });
+  return () => {
+    stopRefresh();
+    stopReveal();
+  };
+};
 
 /**
  * Make the function that opens a file in an editor, and reports a failure

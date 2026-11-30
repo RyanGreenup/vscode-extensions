@@ -35,6 +35,9 @@ const nodes = z.array(node);
 const folderId = z.nullable(z.string());
 const ids = z.array(z.string());
 
+/** Shows the browser again; revealId names the file to select. */
+const refreshEvent = z.object({ revealId: z.optional(z.string()) });
+
 /** A file found below a folder, for the finder. */
 const foundFile = z.object({
   id: z.string(),
@@ -93,8 +96,11 @@ const rangerProtocol = defineProtocol({
   // What the page receives from the extension.
   webview: {
     events: {
-      // The browser was opened again: reload the folders it shows.
-      refresh: z.undefined(),
+      // The browser was opened again: reload the folders it shows, then
+      // select the file revealId names, if any.
+      refresh: refreshEvent,
+      // A new browser: select this file once the page has loaded.
+      reveal: z.object({ id: z.string() }),
     },
     requests: {},
   },
