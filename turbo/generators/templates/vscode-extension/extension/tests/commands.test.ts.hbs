@@ -1,0 +1,40 @@
+import type { Greeter } from "@ryangreenup/{{ name }}-lib";
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Services } from "../src/commands.js";
+
+import manifest from "../package.json" with { type: "json" };
+import { commandTable } from "../src/commands.js";
+
+vi.setConfig({ testTimeout: 5000 });
+
+const createServices = (): Services => ({
+  greeter: {
+    count: vi.fn<Greeter["count"]>().mockReturnValue(0),
+    greet: vi.fn<Greeter["greet"]>().mockResolvedValue("hello"),
+  },
+});
+
+describe("commandTable", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("lists the same commands as contributes.commands in package.json", () => {
+    const declared = manifest.contributes.commands.map(
+      (entry) => entry.command,
+    );
+
+    expect(new Set(Object.keys(commandTable))).toStrictEqual(new Set(declared));
+    expect(declared).toHaveLength(Object.keys(commandTable).length);
+  });
+
+  it("greets the user", async () => {
+    const services = createServices();
+
+    await commandTable["{{ name }}.helloWorld"](services)();
+
+    expect(services.greeter.greet).toHaveBeenCalledOnce();
+  });
+});

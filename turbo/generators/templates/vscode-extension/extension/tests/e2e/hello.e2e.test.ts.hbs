@@ -1,0 +1,19 @@
+// Runs under mocha inside a real VS Code window (see vscode-test.config.mjs), with
+// the built extension loaded. `describe` and `it` are mocha's globals here.
+
+import assert from "node:assert/strict";
+import { commands } from "vscode";
+
+describe("{{ name }}", () => {
+  it("registers its commands", async () => {
+    const all = await commands.getCommands(true);
+
+    assert.ok(all.includes("{{ name }}.helloWorld"));
+  });
+
+  it("runs helloWorld without an error", async () => {
+    await assert.doesNotReject(
+      Promise.resolve(commands.executeCommand("{{ name }}.helloWorld")),
+    );
+  });
+});

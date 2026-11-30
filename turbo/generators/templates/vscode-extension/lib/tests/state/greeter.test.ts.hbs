@@ -1,0 +1,48 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { MessageHost } from "../../src/index.js";
+
+import { createGreeter } from "../../src/index.js";
+
+vi.setConfig({ testTimeout: 5000 });
+
+interface FakeHost {
+  host: MessageHost;
+  shown: string[];
+}
+
+const createFakeHost = (): FakeHost => {
+  const shown: string[] = [];
+
+  return {
+    host: {
+      showInformation: async (message) => {
+        await Promise.resolve();
+        shown.push(message);
+      },
+    },
+    shown,
+  };
+};
+
+describe("createGreeter", () => {
+  it("starts with no greetings", () => {
+    const { host } = createFakeHost();
+
+    expect(createGreeter({ host, name: "Test" }).count()).toBe(0);
+  });
+
+  it("shows each greeting on the host and counts it", async () => {
+    const fake = createFakeHost();
+    const greeter = createGreeter({ host: fake.host, name: "Test" });
+
+    await greeter.greet();
+    await greeter.greet();
+
+    expect(fake.shown).toStrictEqual([
+      "Hello from Test!",
+      "Hello again from Test (2 times)!",
+    ]);
+    expect(greeter.count()).toBe(2);
+  });
+});

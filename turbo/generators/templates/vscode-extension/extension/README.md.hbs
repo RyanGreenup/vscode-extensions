@@ -1,0 +1,23 @@
+# {{{ displayName }}}
+
+{{{ description }}}
+
+Generated with `pnpm gen:extension`. The layout follows
+`apps/vscode-extension-template`:
+
+- `../lib`: pure functions in `src/core`, stateful `create*` objects in
+  `src/state`. Neither imports `vscode`; they reach the editor through ports
+  such as `MessageHost`.
+- `src/vscode/`: the only code that calls the VS Code API.
+- `src/commands.ts`: the table of commands. Every id must also be under
+  `contributes.commands` in `package.json`; a unit test checks this.
+- `src/extension.ts`: wires services to the command table.
+
+## Develop
+
+```sh
+just run        # open codium with the extension loaded
+just watch      # rebuild on change
+just test       # unit tests
+just test-e2e   # end-to-end tests in a downloaded VS Code
+```

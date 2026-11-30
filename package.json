@@ -18,12 +18,14 @@
     "dev": "turbo run dev",
     "fix": "turbo run fix format",
     "format": "turbo run format",
+    "gen:extension": "turbo gen vscode-extension",
     "lint": "turbo run lint",
     "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; fi",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e --filter=@ryangreenup/vscode-extension-template-cli --filter=vscode-extension-template-extension --filter=webview-example --filter=ranger"
   },
   "devDependencies": {
+    "@turbo/gen": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native-preview": "catalog:",
     "dependency-cruiser": "catalog:",

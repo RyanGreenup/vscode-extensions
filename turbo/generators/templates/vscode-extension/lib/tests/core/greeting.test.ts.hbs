@@ -1,0 +1,17 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { formatGreeting } from "../../src/index.js";
+
+vi.setConfig({ testTimeout: 5000 });
+
+describe("formatGreeting", () => {
+  it("says hello the first time", () => {
+    expect(formatGreeting({ count: 0, name: "Test" })).toBe("Hello from Test!");
+  });
+
+  it("counts the greetings after that", () => {
+    expect(formatGreeting({ count: 2, name: "Test" })).toBe(
+      "Hello again from Test (3 times)!",
+    );
+  });
+});

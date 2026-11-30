@@ -1,0 +1,67 @@
+{
+  "name": "{{ name }}",
+  "displayName": "{{{ displayName }}}",
+  "version": "0.0.1",
+  "private": true,
+  "description": "{{{ description }}}",
+  "categories": [
+    "Other"
+  ],
+  "license": "MIT",
+  "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
+  "publisher": "ryangreenup",
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "package": "tsdown --minify",
+    "test": "vitest run",
+    "test:e2e": "tsdown --config tsdown.e2e.config.ts && vscode-test --config vscode-test.config.mjs",
+    "check-types": "tsgo --skipLibCheck --noEmit",
+    "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check ."
+  },
+  "dependencies": {
+    "@ryangreenup/{{ name }}-lib": "workspace:*"
+  },
+  "devDependencies": {
+    "@ryangreenup/oxlint-config": "workspace:*",
+    "@ryangreenup/typescript-config": "workspace:*",
+    "@types/mocha": "catalog:",
+    "@types/node": "catalog:",
+    "@types/vscode": "catalog:",
+    "@vscode/test-cli": "catalog:",
+    "@vscode/test-electron": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "{{ name }}.helloWorld",
+        "title": "Hello World",
+        "category": "{{{ displayName }}}"
+      }
+    ],
+    "configuration": {
+      "title": "{{{ displayName }}}",
+      "properties": {
+        "{{ name }}.greetingName": {
+          "type": "string",
+          "default": "{{{ displayName }}}",
+          "description": "The name that the Hello World greeting signs with."
+        }
+      }
+    }
+  },
+  "activationEvents": [],
+  "engines": {
+    "vscode": "^1.143.0"
+  }
+}

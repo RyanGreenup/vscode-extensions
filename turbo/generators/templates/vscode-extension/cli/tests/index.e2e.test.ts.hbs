@@ -1,0 +1,30 @@
+import { spawnSync } from "node:child_process";
+import { describe, expect, it, vi } from "vitest";
+
+vi.setConfig({ testTimeout: 10_000 });
+
+describe("cli", () => {
+  it("prints a greeting signed with the given name", () => {
+    const { stdout } = spawnSync(
+      process.execPath,
+      ["./dist/index.mjs", "greet", "--name", "Tester"],
+      { encoding: "utf8" },
+    );
+
+    expect(stdout.trim()).toBe("Hello from Tester!");
+  });
+
+  it.each(["bash", "zsh", "fish", "powershell"])(
+    "generates a %s completion script",
+    (shell) => {
+      const { stdout, stderr, status } = spawnSync(
+        process.execPath,
+        ["./dist/index.mjs", "complete", shell],
+        { encoding: "utf8" },
+      );
+
+      expect({ status, stderr }).toStrictEqual({ status: 0, stderr: "" });
+      expect(stdout).toContain("{{ name }}-cli");
+    },
+  );
+});

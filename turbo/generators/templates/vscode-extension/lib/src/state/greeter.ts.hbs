@@ -1,0 +1,50 @@
+// A stateful use case. It reaches the editor only through the MessageHost
+// port, so it never imports `vscode`; the extension supplies an adapter.
+
+import { formatGreeting } from "../core/greeting.js";
+
+/** What the greeter needs from the editor. An adapter implements it. */
+export interface MessageHost {
+  /** Show an information notification to the user. */
+  showInformation: (message: string) => PromiseLike<void>;
+}
+
+export interface GreeterOptions {
+  host: MessageHost;
+  /** The name the greeting signs with. */
+  name: string;
+}
+
+/** Greets the user and remembers how often it has done so. */
+export interface Greeter {
+  /** How many greetings have been shown. */
+  count: () => number;
+  /**
+   * Show the next greeting.
+   *
+   * @returns The text that was shown.
+   */
+  greet: () => Promise<string>;
+}
+
+/**
+ * Create a greeter bound to one message host.
+ *
+ * @param options - The host to show messages on, and the name to sign with.
+ * @returns The greeter.
+ */
+export const createGreeter = (options: GreeterOptions): Greeter => {
+  const { host, name } = options;
+  const state = { count: 0 };
+
+  return {
+    count: () => state.count,
+    greet: async () => {
+      const message = formatGreeting({ count: state.count, name });
+      state.count += 1;
+      await host.showInformation(message);
+
+      return message;
+    },
+  };
+};

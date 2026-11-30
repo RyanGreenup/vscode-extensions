@@ -1,0 +1,26 @@
+// Everything that calls the VS Code API lives here. It holds no logic beyond
+// translating between that API and the ports the library expects.
+
+import type { MessageHost } from "@ryangreenup/{{ name }}-lib";
+
+import { window, workspace } from "vscode";
+
+const CONFIG_SECTION = "{{ name }}";
+const DEFAULT_GREETING_NAME = "{{{ displayName }}}";
+
+/** The message host backed by the running VS Code window. */
+export const workbenchMessages: MessageHost = {
+  showInformation: async (message) => {
+    await window.showInformationMessage(message);
+  },
+};
+
+/**
+ * Read the name that greetings sign with from the settings.
+ *
+ * @returns The configured name, or the display name of the extension.
+ */
+export const greetingName = (): string =>
+  workspace
+    .getConfiguration(CONFIG_SECTION)
+    .get("greetingName", DEFAULT_GREETING_NAME);

@@ -1,0 +1,21 @@
+// Pure functions: no state, no editor API. Replace with real domain logic.
+
+export interface GreetingInput {
+  /** How many times the user has been greeted before this greeting. */
+  count: number;
+  name: string;
+}
+
+/**
+ * Build the greeting that the hello-world command shows.
+ *
+ * @param input - Who to greet, and how often they were greeted before.
+ * @returns The greeting text.
+ */
+export const formatGreeting = (input: GreetingInput): string => {
+  const { count, name } = input;
+
+  return count === 0
+    ? `Hello from ${name}!`
+    : `Hello again from ${name} (${String(count + 1)} times)!`;
+};

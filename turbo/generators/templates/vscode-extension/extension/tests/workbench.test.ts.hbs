@@ -1,0 +1,29 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { window, workspace } from "vscode";
+
+import { greetingName, workbenchMessages } from "../src/vscode/workbench.js";
+
+vi.setConfig({ testTimeout: 5000 });
+
+// The fixture behind the `vscode` alias hands out one shared settings object.
+const getSetting = vi.spyOn(workspace.getConfiguration(), "get");
+
+describe("workbenchMessages", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("shows messages as information notifications", async () => {
+    await workbenchMessages.showInformation("hi");
+
+    expect(window.showInformationMessage).toHaveBeenCalledWith("hi");
+  });
+});
+
+describe("greetingName", () => {
+  it("reads the configured name", () => {
+    getSetting.mockReturnValueOnce("Configured");
+
+    expect(greetingName()).toBe("Configured");
+  });
+});
