@@ -315,7 +315,7 @@ catalogs:
       specifier: ^0.72.0
       version: 0.72.0
     oxlint:
-      specifier: ^1.87.0
+      specifier: ^1.95.0
       version: 1.95.0
     oxlint-tsgolint:
       specifier: ^7.0.2004
@@ -459,6 +459,88 @@ importers:
       oxlint-tsgolint:
         specifier: 'catalog:'
         version: 7.0.2008
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  apps/maximized-tab/extension:
+    dependencies:
+      '@ryangreenup/maximized-tab-lib':
+        specifier: workspace:*
+        version: link:../lib
+    devDependencies:
+      '@ryangreenup/oxlint-config':
+        specifier: workspace:*
+        version: link:../../../packages/oxlint-config
+      '@ryangreenup/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/typescript_config
+      '@types/mocha':
+        specifier: 'catalog:'
+        version: 10.0.10
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@types/vscode':
+        specifier: 'catalog:'
+        version: 1.140.0
+      '@vscode/test-cli':
+        specifier: 'catalog:'
+        version: 0.0.15
+      '@vscode/test-electron':
+        specifier: 'catalog:'
+        version: 3.1.0(supports-color@8.1.1)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.72.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.95.0(oxlint-tsgolint@7.0.2008)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.0.2008
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.1(@typescript/native-preview@7.0.0-dev.20260707.2)(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.21.2)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  apps/maximized-tab/lib:
+    devDependencies:
+      '@ryangreenup/oxlint-config':
+        specifier: workspace:*
+        version: link:../../../packages/oxlint-config
+      '@ryangreenup/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/typescript_config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      bumpp:
+        specifier: 'catalog:'
+        version: 12.3.0
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.72.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.95.0(oxlint-tsgolint@7.0.2008)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.0.2008
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.1(@typescript/native-preview@7.0.0-dev.20260707.2)(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.21.2)(typescript@6.0.3)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
