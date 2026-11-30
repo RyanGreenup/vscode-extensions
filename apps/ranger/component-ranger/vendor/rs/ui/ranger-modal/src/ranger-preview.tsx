@@ -3,13 +3,13 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 
 import type { VaultNode, VaultNote } from "../../../ranger-modal/src";
-import type { RangerIcons } from "./ranger-icons";
 
 import { isFolder } from "../../../ranger-modal/src";
 import { Badge } from "../../badge/src";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "../../item/src";
 import { ScrollArea } from "../../scroll-area/src";
 import { RangerColumnSkeleton } from "./ranger-column-states";
+import { useRangerIcons } from "./ranger-icons";
 import { RangerNotePreview } from "./ranger-note-preview";
 import { RangerRowMeta, RangerRowName, ROW_CLASS } from "./ranger-row";
 
@@ -56,55 +56,53 @@ const RangerPreviewPane = (props: RangerPreviewPaneProps): JSX.Element => (
 );
 
 interface FolderPreviewProps {
-  icons: RangerIcons;
   /** The nodes of the folder, or nothing while they are still loading. */
   items: VaultNode[] | undefined;
 }
 
-const FolderPreviewRows = (props: FolderPreviewProps): JSX.Element => (
-  <div class="flex flex-col gap-px p-1" data-part="list">
-    <Show
-      fallback={<RangerColumnSkeleton rows={PREVIEW_SKELETON_COUNT} />}
-      when={props.items}
-    >
-      {(items) => (
-        <>
-          <Show when={items().length === 0}>
-            <p class={EMPTY_CLASS} data-part="preview-empty">
-              Empty folder
-            </p>
-          </Show>
-          <For each={items().slice(0, FOLDER_PREVIEW_LIMIT)}>
-            {(item) => (
-              <Item
-                class={ROW_CLASS}
-                data-kind={item.kind}
-                data-part="item"
-                size="xs"
-              >
-                <ItemMedia class="text-muted-foreground" variant="icon">
-                  <Show fallback={props.icons.note()} when={isFolder(item)}>
-                    {props.icons.folder()}
-                  </Show>
-                </ItemMedia>
-                <ItemContent class="min-w-0">
-                  <ItemTitle class="w-full font-normal" data-part="row-name">
-                    <RangerRowName item={item} />
-                  </ItemTitle>
-                </ItemContent>
-                <RangerRowMeta
-                  icons={props.icons}
-                  isCurrent={false}
-                  item={item}
-                />
-              </Item>
-            )}
-          </For>
-        </>
-      )}
-    </Show>
-  </div>
-);
+const FolderPreviewRows = (props: FolderPreviewProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <div class="flex flex-col gap-px p-1" data-part="list">
+      <Show
+        fallback={<RangerColumnSkeleton rows={PREVIEW_SKELETON_COUNT} />}
+        when={props.items}
+      >
+        {(items) => (
+          <>
+            <Show when={items().length === 0}>
+              <p class={EMPTY_CLASS} data-part="preview-empty">
+                Empty folder
+              </p>
+            </Show>
+            <For each={items().slice(0, FOLDER_PREVIEW_LIMIT)}>
+              {(item) => (
+                <Item
+                  class={ROW_CLASS}
+                  data-kind={item.kind}
+                  data-part="item"
+                  size="xs"
+                >
+                  <ItemMedia class="text-muted-foreground" variant="icon">
+                    <Show fallback={icons.note()} when={isFolder(item)}>
+                      {icons.folder()}
+                    </Show>
+                  </ItemMedia>
+                  <ItemContent class="min-w-0">
+                    <ItemTitle class="w-full font-normal" data-part="row-name">
+                      <RangerRowName item={item} />
+                    </ItemTitle>
+                  </ItemContent>
+                  <RangerRowMeta isCurrent={false} item={item} />
+                </Item>
+              )}
+            </For>
+          </>
+        )}
+      </Show>
+    </div>
+  );
+};
 
 interface RangerPreviewProps extends FolderPreviewProps {
   node: VaultNode | undefined;
@@ -149,12 +147,10 @@ const RangerPreview = (props: RangerPreviewProps): JSX.Element => (
     >
       {(node) => (
         <Show
-          fallback={
-            <FolderPreviewRows icons={props.icons} items={props.items} />
-          }
+          fallback={<FolderPreviewRows items={props.items} />}
           when={noteOf(node())}
         >
-          {(note) => <RangerNotePreview icons={props.icons} note={note()} />}
+          {(note) => <RangerNotePreview note={note()} />}
         </Show>
       )}
     </Show>

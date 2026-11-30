@@ -7,7 +7,6 @@ import type {
   RangerMode,
   VaultNode,
 } from "../../../ranger-modal/src";
-import type { RangerIcons } from "./ranger-icons";
 
 import { useRanger } from "../../../ranger-modal/src";
 import { Badge } from "../../badge/src";
@@ -17,6 +16,7 @@ import {
   RangerColumnError,
   RangerColumnSkeleton,
 } from "./ranger-column-states";
+import { useRangerIcons } from "./ranger-icons";
 import { optionId, RangerRow } from "./ranger-row";
 import { RangerConfirmDelete, RangerCreateRow } from "./ranger-row-states";
 
@@ -27,7 +27,6 @@ const BROWSE: RangerMode = { kind: "browse" };
 interface RangerColumnProps {
   /** The depth of the column in the stack. */
   depth: number;
-  icons: RangerIcons;
   label: string;
 }
 
@@ -39,7 +38,6 @@ interface ColumnView {
   createKey: string | undefined;
   error: string | undefined;
   handlers: ColumnHandlers;
-  icons: RangerIcons;
   index: number;
   isCurrent: boolean;
   items: VaultNode[];
@@ -57,27 +55,30 @@ const creatingIn = (
   mode.kind === "create" ? mode : undefined;
 
 const RangerColumnHead = (
-  props: Pick<ColumnView, "icons" | "items" | "label" | "loading">,
-): JSX.Element => (
-  <div
-    class="flex h-8 shrink-0 items-center justify-between gap-2 border-b px-3 text-xs font-medium text-muted-foreground"
-    data-part="column-head"
-  >
-    <span class="truncate">{props.label}</span>
-    <Show
-      fallback={
-        <Badge data-part="column-count" size="sm" variant="secondary">
-          {props.items.length}
-        </Badge>
-      }
-      when={props.loading}
+  props: Pick<ColumnView, "items" | "label" | "loading">,
+): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <div
+      class="flex h-8 shrink-0 items-center justify-between gap-2 border-b px-3 text-xs font-medium text-muted-foreground"
+      data-part="column-head"
     >
-      <span class="[&_svg]:size-3.5" data-part="column-loading">
-        {props.icons.loading()}
-      </span>
-    </Show>
-  </div>
-);
+      <span class="truncate">{props.label}</span>
+      <Show
+        fallback={
+          <Badge data-part="column-count" size="sm" variant="secondary">
+            {props.items.length}
+          </Badge>
+        }
+        when={props.loading}
+      >
+        <span class="[&_svg]:size-3.5" data-part="column-loading">
+          {icons.loading()}
+        </span>
+      </Show>
+    </div>
+  );
+};
 
 const RangerColumnRows = (
   props: ColumnView & { listbox: boolean },
@@ -91,7 +92,6 @@ const RangerColumnRows = (
         <Show
           fallback={
             <RangerRow
-              icons={props.icons}
               isActive={() => item().id === props.activeId}
               isCurrent={props.isCurrent}
               // Each reads one key of the store: a change to another row
@@ -114,7 +114,6 @@ const RangerColumnRows = (
           }
         >
           <RangerConfirmDelete
-            icons={props.icons}
             name={item().name}
             onCancel={props.handlers.onCancelDelete}
             onConfirm={props.handlers.onConfirmDelete}
@@ -156,18 +155,13 @@ const RangerColumnList = (props: ColumnView): JSX.Element => {
       </Show>
       <Show when={props.loading ? undefined : props.error}>
         {(message) => (
-          <RangerColumnError
-            icons={props.icons}
-            message={message()}
-            onRetry={props.onRetry}
-          />
+          <RangerColumnError message={message()} onRetry={props.onRetry} />
         )}
       </Show>
       <Show when={idle() ? creatingIn(props.mode) : undefined}>
         {(creating) => (
           <RangerCreateRow
             creating={{ kind: creating().node }}
-            icons={props.icons}
             invalid={() => creating().invalid}
             onCancel={props.handlers.onCreateCancel}
             onCommit={props.handlers.onCreateCommit}
@@ -181,7 +175,7 @@ const RangerColumnList = (props: ColumnView): JSX.Element => {
           creatingIn(props.mode) === undefined
         }
       >
-        <RangerColumnEmpty createKey={props.createKey} icons={props.icons} />
+        <RangerColumnEmpty createKey={props.createKey} />
       </Show>
       <Show when={idle()}>
         <RangerColumnRows {...props} listbox={browsing()} />
@@ -220,9 +214,6 @@ const RangerColumn = (props: RangerColumnProps): JSX.Element => {
     },
     get handlers() {
       return ranger.columnHandlers(props.depth);
-    },
-    get icons() {
-      return props.icons;
     },
     get index() {
       return props.depth;
@@ -263,7 +254,6 @@ const RangerColumn = (props: RangerColumnProps): JSX.Element => {
       data-part="column"
     >
       <RangerColumnHead
-        icons={view.icons}
         items={view.items}
         label={view.label}
         loading={view.loading}

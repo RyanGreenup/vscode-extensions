@@ -3,7 +3,6 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 
 import type { VaultFolder } from "../../../ranger-modal/src";
-import type { RangerIcons } from "./ranger-icons";
 
 import {
   Breadcrumb,
@@ -12,10 +11,10 @@ import {
   BreadcrumbSeparator,
 } from "../../breadcrumb/src";
 import { Button } from "../../button/src";
+import { useRangerIcons } from "./ranger-icons";
 
 interface RangerHeaderProps {
   canBack: boolean;
-  icons: RangerIcons;
   onBack: () => void;
   onClose: () => void;
   /**
@@ -71,42 +70,45 @@ const RangerBreadcrumb = (
 );
 
 /** The title, the button that goes up, the breadcrumb and the close button. */
-const RangerHeader = (props: RangerHeaderProps): JSX.Element => (
-  <div
-    class="flex h-11 shrink-0 items-center gap-2 border-b px-3"
-    data-part="header"
-  >
-    <div class="flex items-center gap-1.5 font-medium" data-part="title">
-      {props.icons.folder()}
-      <span>{props.title}</span>
+const RangerHeader = (props: RangerHeaderProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <div
+      class="flex h-11 shrink-0 items-center gap-2 border-b px-3"
+      data-part="header"
+    >
+      <div class="flex items-center gap-1.5 font-medium" data-part="title">
+        {icons.folder()}
+        <span>{props.title}</span>
+      </div>
+      <Button
+        aria-label="Up one level"
+        data-part="back"
+        disabled={!props.canBack}
+        onClick={() => {
+          props.onBack();
+        }}
+        size="icon-sm"
+        title="Up one level"
+        variant="ghost"
+      >
+        {icons.back()}
+      </Button>
+      <RangerBreadcrumb onNavigate={props.onNavigate} path={props.path} />
+      <Button
+        aria-label="Close"
+        data-part="close"
+        onClick={() => {
+          props.onClose();
+        }}
+        size="icon-sm"
+        title="Close (Esc)"
+        variant="ghost"
+      >
+        {icons.close()}
+      </Button>
     </div>
-    <Button
-      aria-label="Up one level"
-      data-part="back"
-      disabled={!props.canBack}
-      onClick={() => {
-        props.onBack();
-      }}
-      size="icon-sm"
-      title="Up one level"
-      variant="ghost"
-    >
-      {props.icons.back()}
-    </Button>
-    <RangerBreadcrumb onNavigate={props.onNavigate} path={props.path} />
-    <Button
-      aria-label="Close"
-      data-part="close"
-      onClick={() => {
-        props.onClose();
-      }}
-      size="icon-sm"
-      title="Close (Esc)"
-      variant="ghost"
-    >
-      {props.icons.close()}
-    </Button>
-  </div>
-);
+  );
+};
 
 export { RangerHeader };

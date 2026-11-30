@@ -4,7 +4,6 @@ import type { Accessor } from "solid-js";
 import { Show, createEffect, onCleanup } from "solid-js";
 
 import type { VaultNode } from "../../../ranger-modal/src";
-import type { RangerIcons } from "./ranger-icons";
 
 import { isFolder } from "../../../ranger-modal/src";
 import {
@@ -14,6 +13,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "../../item/src";
+import { useRangerIcons } from "./ranger-icons";
 import { RangerNameInput } from "./ranger-name-input";
 
 /**
@@ -69,40 +69,41 @@ const RangerRowName = (props: RangerRowNameProps): JSX.Element => {
 };
 
 interface RangerRowMetaProps {
-  icons: RangerIcons;
   /** The current column also shows when a note was last updated. */
   isCurrent: boolean;
   item: VaultNode;
 }
 
 /** The trailing cell: a chevron for a folder, the size of a note. */
-const RangerRowMeta = (props: RangerRowMetaProps): JSX.Element => (
-  <ItemActions
-    class="shrink-0 text-xs text-muted-foreground tabular-nums"
-    data-part="row-meta"
-  >
-    <Show
-      fallback={
-        <span class="opacity-60" data-part="chevron">
-          {props.icons.chevron()}
-        </span>
-      }
-      when={isFolder(props.item) ? undefined : props.item}
+const RangerRowMeta = (props: RangerRowMetaProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <ItemActions
+      class="shrink-0 text-xs text-muted-foreground tabular-nums"
+      data-part="row-meta"
     >
-      {(note) => (
-        <Show when={SHOW_NOTE_META}>
-          <span>{note().size}</span>
-          <Show when={props.isCurrent}>
-            <span class="min-w-16 text-end">{note().updated}</span>
+      <Show
+        fallback={
+          <span class="opacity-60" data-part="chevron">
+            {icons.chevron()}
+          </span>
+        }
+        when={isFolder(props.item) ? undefined : props.item}
+      >
+        {(note) => (
+          <Show when={SHOW_NOTE_META}>
+            <span>{note().size}</span>
+            <Show when={props.isCurrent}>
+              <span class="min-w-16 text-end">{note().updated}</span>
+            </Show>
           </Show>
-        </Show>
-      )}
-    </Show>
-  </ItemActions>
-);
+        )}
+      </Show>
+    </ItemActions>
+  );
+};
 
 interface RangerRowProps {
-  icons: RangerIcons;
   isActive: Accessor<boolean>;
   isCurrent: boolean;
   isCut: Accessor<boolean>;
@@ -117,37 +118,37 @@ interface RangerRowProps {
   onRename: (id: string, name: string) => void;
 }
 
-type RangerRowLeadProps = Pick<
-  RangerRowProps,
-  "icons" | "isCut" | "isMarked" | "item"
->;
+type RangerRowLeadProps = Pick<RangerRowProps, "isCut" | "isMarked" | "item">;
 
 /** The leading cells: the mark or cut badge, then the icon of the node. */
-const RangerRowLead = (props: RangerRowLeadProps): JSX.Element => (
-  <>
-    <span
-      class="flex w-3.5 shrink-0 justify-center text-primary [&_svg]:size-3.5"
-      data-part="row-mark"
-    >
-      <Show
-        fallback={<Show when={props.isCut()}>{props.icons.cut()}</Show>}
-        when={props.isMarked()}
+const RangerRowLead = (props: RangerRowLeadProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <>
+      <span
+        class="flex w-3.5 shrink-0 justify-center text-primary [&_svg]:size-3.5"
+        data-part="row-mark"
       >
-        {props.icons.mark()}
-      </Show>
-    </span>
-    <ItemMedia
-      class="text-muted-foreground data-[kind=folder]:text-foreground"
-      data-kind={props.item.kind}
-      data-part="row-icon"
-      variant="icon"
-    >
-      <Show fallback={props.icons.note()} when={isFolder(props.item)}>
-        {props.icons.folder()}
-      </Show>
-    </ItemMedia>
-  </>
-);
+        <Show
+          fallback={<Show when={props.isCut()}>{icons.cut()}</Show>}
+          when={props.isMarked()}
+        >
+          {icons.mark()}
+        </Show>
+      </span>
+      <ItemMedia
+        class="text-muted-foreground data-[kind=folder]:text-foreground"
+        data-kind={props.item.kind}
+        data-part="row-icon"
+        variant="icon"
+      >
+        <Show fallback={icons.note()} when={isFolder(props.item)}>
+          {icons.folder()}
+        </Show>
+      </ItemMedia>
+    </>
+  );
+};
 
 interface RangerRowTitleProps extends Pick<
   RangerRowProps,
@@ -242,7 +243,6 @@ const RangerRow = (props: RangerRowProps): JSX.Element => {
       size="xs"
     >
       <RangerRowLead
-        icons={props.icons}
         isCut={props.isCut}
         isMarked={props.isMarked}
         item={props.item}
@@ -254,11 +254,7 @@ const RangerRow = (props: RangerRowProps): JSX.Element => {
           renaming={renaming()}
         />
       </ItemContent>
-      <RangerRowMeta
-        icons={props.icons}
-        isCurrent={props.isCurrent}
-        item={props.item}
-      />
+      <RangerRowMeta isCurrent={props.isCurrent} item={props.item} />
     </Item>
   );
 };

@@ -4,7 +4,6 @@ import { dynamic } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, onCleanup } from "solid-js";
 
 import type { VaultNode } from "../../../ranger-modal/src";
-import type { RangerIcons } from "./ranger-icons";
 
 import { useRanger } from "../../../ranger-modal/src";
 import { ScrollArea } from "../../scroll-area/src";
@@ -22,7 +21,6 @@ type RangerPreviewTransition = (props: {
 }) => JSX.Element;
 
 interface RangerColumnsProps {
-  icons: RangerIcons;
   preview: ((node: VaultNode | undefined) => JSX.Element) | undefined;
   previewTransition: RangerPreviewTransition | undefined;
   title: string;
@@ -40,7 +38,6 @@ const PreviewSlot = (props: RangerColumnsProps): JSX.Element => {
     <Show
       fallback={
         <RangerPreview
-          icons={props.icons}
           items={ranger.previewFolderItems()}
           node={ranger.selectedNode()}
           scrollRef={setScrollTarget}
@@ -106,13 +103,7 @@ const RangerColumns = (props: RangerColumnsProps): JSX.Element => {
       style={{ "grid-template-columns": gridColumns() }}
     >
       <For each={depths()}>
-        {(depth) => (
-          <RangerColumn
-            depth={depth}
-            icons={props.icons}
-            label={labelAt(depth)}
-          />
-        )}
+        {(depth) => <RangerColumn depth={depth} label={labelAt(depth)} />}
       </For>
       <Show when={layout.showPreview()}>
         <Show

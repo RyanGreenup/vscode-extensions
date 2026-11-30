@@ -2,8 +2,6 @@ import type { JSX } from "@solidjs/web";
 
 import { For, Show } from "solid-js";
 
-import type { RangerIcons } from "./ranger-icons";
-
 import {
   Alert,
   AlertAction,
@@ -20,6 +18,7 @@ import {
 } from "../../empty/src";
 import { Kbd } from "../../kbd/src";
 import { Skeleton } from "../../skeleton/src";
+import { useRangerIcons } from "./ranger-icons";
 
 /** The widths of the ghost rows, so the skeleton does not look like a table. */
 const SKELETON_WIDTHS = [
@@ -57,55 +56,59 @@ const RangerColumnSkeleton = (
 );
 
 interface RangerColumnErrorProps {
-  icons: RangerIcons;
   message: string;
   onRetry: () => void;
 }
 
 /** A folder that failed to load, with a button that reads it again. */
-const RangerColumnError = (props: RangerColumnErrorProps): JSX.Element => (
-  <Alert class="m-1 w-auto" data-part="column-error" variant="destructive">
-    {props.icons.error()}
-    <AlertTitle>This folder did not load</AlertTitle>
-    <AlertDescription data-part="column-error-message">
-      {props.message}
-    </AlertDescription>
-    <AlertAction>
-      <Button
-        data-part="column-error-retry"
-        onClick={() => {
-          props.onRetry();
-        }}
-        size="xs"
-        variant="outline"
-      >
-        Retry
-      </Button>
-    </AlertAction>
-  </Alert>
-);
+const RangerColumnError = (props: RangerColumnErrorProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <Alert class="m-1 w-auto" data-part="column-error" variant="destructive">
+      {icons.error()}
+      <AlertTitle>This folder did not load</AlertTitle>
+      <AlertDescription data-part="column-error-message">
+        {props.message}
+      </AlertDescription>
+      <AlertAction>
+        <Button
+          data-part="column-error-retry"
+          onClick={() => {
+            props.onRetry();
+          }}
+          size="xs"
+          variant="outline"
+        >
+          Retry
+        </Button>
+      </AlertAction>
+    </Alert>
+  );
+};
 
 interface RangerColumnEmptyProps {
   /** The key that creates a note, when the data source can create one. */
   createKey: string | undefined;
-  icons: RangerIcons;
 }
 
 /** A folder with nothing in it. */
-const RangerColumnEmpty = (props: RangerColumnEmptyProps): JSX.Element => (
-  <Empty class="gap-2 p-4" data-part="empty">
-    <EmptyHeader>
-      <EmptyMedia variant="icon">{props.icons.folder()}</EmptyMedia>
-      <EmptyTitle>Empty folder</EmptyTitle>
-      <Show when={props.createKey}>
-        {(key) => (
-          <EmptyDescription>
-            Press <Kbd>{key()}</Kbd> to create a note
-          </EmptyDescription>
-        )}
-      </Show>
-    </EmptyHeader>
-  </Empty>
-);
+const RangerColumnEmpty = (props: RangerColumnEmptyProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <Empty class="gap-2 p-4" data-part="empty">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">{icons.folder()}</EmptyMedia>
+        <EmptyTitle>Empty folder</EmptyTitle>
+        <Show when={props.createKey}>
+          {(key) => (
+            <EmptyDescription>
+              Press <Kbd>{key()}</Kbd> to create a note
+            </EmptyDescription>
+          )}
+        </Show>
+      </EmptyHeader>
+    </Empty>
+  );
+};
 
 export { RangerColumnEmpty, RangerColumnError, RangerColumnSkeleton };

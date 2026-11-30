@@ -4,7 +4,6 @@ import type { Accessor } from "solid-js";
 import { Dialog as ArkDialog } from "@ark-ui/solid/dialog";
 import { Portal } from "@solidjs/web";
 import { cn } from "cn";
-import { createMemo } from "solid-js";
 
 import type {
   CreateRangerControllerOptions,
@@ -25,7 +24,7 @@ import {
   dialogOverlayVariants,
   DialogPositioner,
 } from "../../dialog/src";
-import { resolveIcons } from "./ranger-icons";
+import { RangerIconsProvider } from "./ranger-icons";
 import { RangerShell } from "./ranger-shell";
 
 interface RangerModalProps extends Omit<
@@ -130,14 +129,15 @@ const RangerModal = (props: RangerModalProps): JSX.Element => (
     onController={props.onController}
     options={controllerOptions(props)}
   >
-    <RangerDialog {...props} />
+    <RangerIconsProvider icons={props.icons}>
+      <RangerDialog {...props} />
+    </RangerIconsProvider>
   </RangerProvider>
 );
 
 /** The dialog, drawn from the controller of the provider above it. */
 const RangerDialog = (props: RangerModalProps): JSX.Element => {
   const ranger = useRanger();
-  const icons = createMemo(() => resolveIcons(props.icons));
   const content: { element?: HTMLElement } = {};
   return (
     <Dialog
@@ -184,7 +184,6 @@ const RangerDialog = (props: RangerModalProps): JSX.Element => {
               content.element = element;
             }}
             footerHints={props.footerHints}
-            icons={icons()}
             onClose={() => {
               props.onClose();
             }}

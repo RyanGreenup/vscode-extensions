@@ -5,7 +5,6 @@ import { createMemo } from "solid-js";
 
 import type { VaultFolder, VaultNode } from "../../../ranger-modal/src";
 import type { RangerPreviewTransition } from "./ranger-columns";
-import type { RangerIcons } from "./ranger-icons";
 
 import { ROOT_KEY, useRanger } from "../../../ranger-modal/src";
 import { ownButtonKeys } from "./keys";
@@ -22,7 +21,6 @@ interface RangerShellProps {
   /** Receives the content element, which the dialog focuses when it opens. */
   contentRef: (element: HTMLElement) => void;
   footerHints: (() => JSX.Element) | undefined;
-  icons: RangerIcons;
   onClose: () => void;
   preview: ((node: VaultNode | undefined) => JSX.Element) | undefined;
   previewTransition: RangerPreviewTransition | undefined;
@@ -56,13 +54,11 @@ const RangerShell = (props: RangerShellProps): JSX.Element => {
     >
       <RangerChrome
         alwaysShowTabs={props.alwaysShowTabs}
-        icons={props.icons}
         onClose={props.onClose}
         path={crumbPath()}
         title={props.title}
       />
       <RangerColumns
-        icons={props.icons}
         preview={props.preview}
         previewTransition={props.previewTransition}
         title={props.title}
@@ -73,7 +69,7 @@ const RangerShell = (props: RangerShellProps): JSX.Element => {
         path={crumbPath()}
         selectedNode={ranger.selectedNode()}
       />
-      <RangerOverlays icons={props.icons} />
+      <RangerOverlays />
     </ArkDialog.Content>
   );
 };

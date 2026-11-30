@@ -3,7 +3,6 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 
 import type { VaultNote } from "../../../ranger-modal/src";
-import type { RangerIcons } from "./ranger-icons";
 
 import { Badge } from "../../badge/src";
 import {
@@ -12,13 +11,13 @@ import {
   DataListItemLabel,
   DataListItemValue,
 } from "../../data-list/src";
+import { useRangerIcons } from "./ranger-icons";
 
 const RELATED_LIMIT = 4;
 
 const LABEL_CLASS = "mb-1.5 text-xs font-medium text-muted-foreground";
 
 interface NotePreviewProps {
-  icons: RangerIcons;
   note: VaultNote;
 }
 
@@ -75,31 +74,34 @@ const NoteTags = (props: Pick<NotePreviewProps, "note">): JSX.Element => (
   </Show>
 );
 
-const NoteRelated = (props: NotePreviewProps): JSX.Element => (
-  <Show when={(props.note.related ?? []).length > 0}>
-    <section>
-      <h4 class={`${LABEL_CLASS} flex items-center gap-1.5`}>
-        Related
-        <Badge size="sm" variant="secondary">
-          {props.note.related?.length}
-        </Badge>
-      </h4>
-      <ul class="flex flex-col gap-1">
-        <For each={props.note.related?.slice(0, RELATED_LIMIT)}>
-          {(related) => (
-            <li
-              class="flex items-center gap-2 text-muted-foreground [&_svg]:size-3.5"
-              data-part="preview-backlink"
-            >
-              {props.icons.link()}
-              <span class="truncate">{related}</span>
-            </li>
-          )}
-        </For>
-      </ul>
-    </section>
-  </Show>
-);
+const NoteRelated = (props: NotePreviewProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <Show when={(props.note.related ?? []).length > 0}>
+      <section>
+        <h4 class={`${LABEL_CLASS} flex items-center gap-1.5`}>
+          Related
+          <Badge size="sm" variant="secondary">
+            {props.note.related?.length}
+          </Badge>
+        </h4>
+        <ul class="flex flex-col gap-1">
+          <For each={props.note.related?.slice(0, RELATED_LIMIT)}>
+            {(related) => (
+              <li
+                class="flex items-center gap-2 text-muted-foreground [&_svg]:size-3.5"
+                data-part="preview-backlink"
+              >
+                {icons.link()}
+                <span class="truncate">{related}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </section>
+    </Show>
+  );
+};
 
 /** The built-in preview of a note: its abstract, facts, tags and links. */
 const RangerNotePreview = (props: NotePreviewProps): JSX.Element => (
@@ -124,7 +126,7 @@ const RangerNotePreview = (props: NotePreviewProps): JSX.Element => (
     </header>
     <NoteFacts note={props.note} />
     <NoteTags note={props.note} />
-    <NoteRelated icons={props.icons} note={props.note} />
+    <NoteRelated note={props.note} />
   </article>
 );
 

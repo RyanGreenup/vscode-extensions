@@ -4,12 +4,11 @@ import type { Accessor } from "solid-js";
 import { dynamic } from "@solidjs/web";
 import { Show } from "solid-js";
 
-import type { RangerIcons } from "./ranger-icons";
-
 import { useRanger } from "../../../ranger-modal/src";
 import { ActionBarSeparator, ActionBarValue } from "../../action-bar/src";
 import { Alert, AlertDescription } from "../../alert/src";
 import { Button } from "../../button/src";
+import { useRangerIcons } from "./ranger-icons";
 
 interface RangerBulkBarProps {
   /** Hides the delete button when the data source cannot remove. */
@@ -17,7 +16,6 @@ interface RangerBulkBarProps {
   /** The first press arms the delete and the second one confirms it. */
   confirming: Accessor<boolean>;
   count: number;
-  icons: RangerIcons;
   onClear: () => void;
   onConfirmDelete: () => void;
   onRequestDelete: () => void;
@@ -29,56 +27,58 @@ interface RangerBulkBarProps {
  * It sits in the dialog, not in a portal, so the focus trap of the dialog
  * lets a person reach its buttons.
  */
-const RangerBulkBar = (props: RangerBulkBarProps): JSX.Element => (
-  <div
-    aria-label="Marked items"
-    class="absolute bottom-12 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg/5"
-    data-confirming={props.confirming() ? "" : undefined}
-    data-part="bulkbar"
-    // No native toolbar element exists
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-    role="toolbar"
-  >
-    <ActionBarValue count={props.count} data-part="bulk-count">
-      {props.count} selected
-    </ActionBarValue>
-    <ActionBarSeparator class="h-4" />
-    <Show when={props.canRemove}>
+const RangerBulkBar = (props: RangerBulkBarProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <div
+      aria-label="Marked items"
+      class="absolute bottom-12 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg/5"
+      data-confirming={props.confirming() ? "" : undefined}
+      data-part="bulkbar"
+      // No native toolbar element exists
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="toolbar"
+    >
+      <ActionBarValue count={props.count} data-part="bulk-count">
+        {props.count} selected
+      </ActionBarValue>
+      <ActionBarSeparator class="h-4" />
+      <Show when={props.canRemove}>
+        <Button
+          data-part="bulk-delete"
+          onClick={() => {
+            if (props.confirming()) {
+              props.onConfirmDelete();
+            } else {
+              props.onRequestDelete();
+            }
+          }}
+          size="sm"
+          variant="destructive"
+        >
+          {icons.warning()}
+          <Show fallback="Delete" when={props.confirming()}>
+            Confirm
+          </Show>
+        </Button>
+      </Show>
       <Button
-        data-part="bulk-delete"
+        data-part="bulk-clear"
         onClick={() => {
-          if (props.confirming()) {
-            props.onConfirmDelete();
-          } else {
-            props.onRequestDelete();
-          }
+          props.onClear();
         }}
         size="sm"
-        variant="destructive"
+        title="Clear the marks (Esc)"
+        variant="ghost"
       >
-        {props.icons.warning()}
-        <Show fallback="Delete" when={props.confirming()}>
-          Confirm
-        </Show>
+        {icons.close()}
+        Clear
       </Button>
-    </Show>
-    <Button
-      data-part="bulk-clear"
-      onClick={() => {
-        props.onClear();
-      }}
-      size="sm"
-      title="Clear the marks (Esc)"
-      variant="ghost"
-    >
-      {props.icons.close()}
-      Clear
-    </Button>
-  </div>
-);
+    </div>
+  );
+};
 
 interface RangerMutationErrorProps {
-  icons: RangerIcons;
   message: string;
 }
 
@@ -87,27 +87,26 @@ interface RangerMutationErrorProps {
  * the controller says the same message to a screen reader, so this one is
  * not announced again.
  */
-const RangerMutationError = (props: RangerMutationErrorProps): JSX.Element => (
-  <Alert
-    class="absolute end-3 bottom-12 z-10 w-auto max-w-sm shadow-lg/5"
-    data-part="mutation-error"
-    role="presentation"
-    variant="destructive"
-  >
-    {props.icons.error()}
-    <AlertDescription>{props.message}</AlertDescription>
-  </Alert>
-);
-
-interface RangerOverlaysProps {
-  icons: RangerIcons;
-}
+const RangerMutationError = (props: RangerMutationErrorProps): JSX.Element => {
+  const icons = useRangerIcons();
+  return (
+    <Alert
+      class="absolute end-3 bottom-12 z-10 w-auto max-w-sm shadow-lg/5"
+      data-part="mutation-error"
+      role="presentation"
+      variant="destructive"
+    >
+      {icons.error()}
+      <AlertDescription>{props.message}</AlertDescription>
+    </Alert>
+  );
+};
 
 /**
  * What floats over the columns: the bulk bar while rows are marked, the
  * message of a change that failed, and the live region of the controller.
  */
-const RangerOverlays = (props: RangerOverlaysProps): JSX.Element => {
+const RangerOverlays = (): JSX.Element => {
   const ranger = useRanger();
   const Region = dynamic(() => ranger.Region);
   return (
@@ -117,16 +116,13 @@ const RangerOverlays = (props: RangerOverlaysProps): JSX.Element => {
           canRemove={ranger.can.remove}
           confirming={() => ranger.state.mode.kind === "bulkConfirm"}
           count={ranger.markedIds().length}
-          icons={props.icons}
           onClear={ranger.clearMarks}
           onConfirmDelete={ranger.confirmBulkDelete}
           onRequestDelete={ranger.requestBulkDelete}
         />
       </Show>
       <Show when={ranger.state.error}>
-        {(message) => (
-          <RangerMutationError icons={props.icons} message={message()} />
-        )}
+        {(message) => <RangerMutationError message={message()} />}
       </Show>
       <Region />
     </>
