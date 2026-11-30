@@ -16,9 +16,9 @@ import {
   RangerColumnError,
   RangerColumnSkeleton,
 } from "./ranger-column-states";
-import { useRangerIcons } from "./ranger-icons";
 import { optionId, RangerRow } from "./ranger-row";
 import { RangerConfirmDelete, RangerCreateRow } from "./ranger-row-states";
+import { useRangerIcons } from "./ranger-view";
 
 const SKELETON_ROW_COUNT = 8;
 

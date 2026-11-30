@@ -1,60 +1,10 @@
-import type {
-  ControllerDerived,
-  ControllerTabs,
-  ControllerUtil,
-  RangerController,
-} from "./controller-type";
+import type { RangerController } from "./controller-type";
 import type { CreateRangerControllerOptions } from "./options";
 import type { ControllerParts } from "./parts";
 
 import { DEFAULT_MAX_VISIBLE_COLUMNS } from "./constants";
+import { createColumnHandlersFactory } from "./handlers";
 import { setFilter } from "./store";
-
-/** What the controller object is assembled from. */
-interface FacadeInput {
-  options: CreateRangerControllerOptions;
-  parts: ControllerParts;
-  reveal: RangerController["reveal"];
-  keymap: RangerController["keymap"];
-  columnHandlers: RangerController["columnHandlers"];
-}
-
-const derivedMembers = (der: ControllerParts["der"]): ControllerDerived => ({
-  markedIds: der.markedIds,
-  cutIds: der.cutIds,
-  path: der.path,
-  currentFolderId: der.currentFolderId,
-  activeColumn: der.activeColumn,
-  itemsAt: der.itemsAt,
-  activeIdAt: der.activeIdAt,
-  visibleCurrent: der.visibleCurrent,
-  typing: der.typing,
-  selectedNode: der.selectedNode,
-  parentSorted: der.parentSorted,
-  parentActiveId: der.parentActiveId,
-  previewFolderItems: der.previewFolderItems,
-});
-
-const utilMembers = (util: ControllerParts["util"]): ControllerUtil => ({
-  cycleSortKey: util.cycleSortKey,
-  clearMarks: util.clearMarks,
-  requestBulkDelete: util.requestBulkDelete,
-  confirmBulkDelete: util.confirmBulkDelete,
-  cancelBulkDelete: util.cancelBulkDelete,
-  cut: util.cut,
-  clearCut: util.clearCut,
-  paste: util.paste,
-});
-
-const tabMembers = (
-  tabsState: ControllerParts["tabsState"],
-): ControllerTabs => ({
-  newTab: tabsState.newTab,
-  closeTab: tabsState.closeTab,
-  activateTab: tabsState.activateTab,
-  nextTab: tabsState.nextTab,
-  prevTab: tabsState.prevTab,
-});
 
 /* The column cap: the configured number or accessor, truncated to an
  * integer of at least 1, else the default. */
@@ -71,17 +21,30 @@ const createMaxVisibleColumns =
   };
 
 /**
- * Assembles the public controller object from the modules.
- * @param input The options and modules of the controller, plus the reveal
- *   action, the resolved keymap and the column handler factory.
+ * Assembles the public controller object from the modules. The derived
+ * state and the focus, utility and tab actions are public as they are, so
+ * they are spread in; `RangerController` is derived from the same types.
+ * @param parts The modules of the controller.
+ * @param reveal The reveal action.
  * @returns The controller.
  */
-function buildController(input: FacadeInput): RangerController {
-  const { options, parts } = input;
-  const { core, store, focus, announcer } = parts;
+function buildController(
+  parts: ControllerParts,
+  reveal: RangerController["reveal"],
+): RangerController {
+  const { options, core, store } = parts;
+  const close = (): void => {
+    options.onClose();
+  };
   return {
+    ...parts.der,
+    ...parts.focus,
+    ...parts.util,
+    ...parts.tabs,
+    /* Live region (SPEC item 28): the shell mounts Region; announce is
+     * exposed for consumers and tests. */
+    ...parts.announcer,
     state: core.state,
-    tab: parts.tabsState.tab,
     elements: core.elements,
     setFilter: (value: string): void => {
       setFilter(core, value);
@@ -93,33 +56,23 @@ function buildController(input: FacadeInput): RangerController {
     },
     descend: store.descend,
     ascend: store.ascend,
-    reveal: input.reveal,
+    reveal,
     activateDepth: store.activateDepth,
     invalidate: store.invalidate,
     invalidateAll: store.invalidateAll,
-    focusNext: focus.focusNext,
-    focusPrev: focus.focusPrev,
-    focusFirst: focus.focusFirst,
-    focusLast: focus.focusLast,
-    ...derivedMembers(parts.der),
     maxVisibleColumns: createMaxVisibleColumns(options),
     can: parts.can,
-    ...utilMembers(parts.util),
-    ...tabMembers(parts.tabsState),
     tabsEnabled: parts.tabsEnabled,
-    /* Live region (SPEC item 28): the shell mounts Region; announce is
-     * exposed for consumers and tests. */
-    announce: announcer.announce,
-    Region: announcer.Region,
     /* Resolved keymap (SPEC item 24): footer hints render from this so
      * overrides show through (SPEC item 25). */
-    keymap: input.keymap,
+    keymap: parts.keymap.resolved,
+    close,
     onBackdropMouseDown: (ev: MouseEvent): void => {
       if (ev.target === ev.currentTarget) {
-        options.onClose();
+        close();
       }
     },
-    columnHandlers: input.columnHandlers,
+    columnHandlers: createColumnHandlersFactory(parts),
   };
 }
 

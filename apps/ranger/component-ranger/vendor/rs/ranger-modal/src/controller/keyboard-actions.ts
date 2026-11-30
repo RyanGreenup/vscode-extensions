@@ -1,5 +1,7 @@
+import type { RangerController } from "./controller-type";
 import type { BuiltinAction } from "./keymap";
-import type { ExtraBinding, KeyboardContext } from "./types";
+import type { ControllerParts } from "./parts";
+import type { ExtraBinding } from "./types";
 
 import { clearPendingG, handleChordJump } from "./keyboard-chord";
 import { ACTIONS } from "./keyboard-registry";
@@ -27,7 +29,7 @@ function getPreviewScrollDirection(ev: KeyboardEvent): number | undefined {
 
 /* Half-page preview scroll (SPEC item 11): Ctrl+d / Ctrl+u plus
  * PageDown / PageUp; plain `d` stays delete (item 19). */
-function handlePreviewScroll(ctx: KeyboardContext, ev: KeyboardEvent): boolean {
+function handlePreviewScroll(ctx: ControllerParts, ev: KeyboardEvent): boolean {
   const direction = getPreviewScrollDirection(ev);
   if (direction === undefined) {
     return false;
@@ -60,10 +62,10 @@ function getActionForKey(ev: KeyboardEvent): string {
  * allow canceling a browser tab-close at all (see README). Returns
  * true/false when it owns the event, undefined when it does not apply. */
 function handleCloseTabAlias(
-  ctx: KeyboardContext,
+  ctx: ControllerParts,
   ev: KeyboardEvent,
 ): boolean | undefined {
-  if (!ev.ctrlKey || ev.key !== "w" || ctx.tabs === undefined) {
+  if (!ev.ctrlKey || ev.key !== "w" || !ctx.tabsEnabled) {
     return undefined;
   }
   if (ctx.tabs.closeTab()) {
@@ -76,18 +78,18 @@ function handleCloseTabAlias(
 /* Enter's confirm meaning is fixed on the physical key (SPEC items 18,
  * 19): while a delete or bulk confirmation is pending it commits,
  * regardless of what `open` is mapped to. */
-function handleEnterConfirm(ctx: KeyboardContext, ev: KeyboardEvent): boolean {
+function handleEnterConfirm(ctx: ControllerParts, ev: KeyboardEvent): boolean {
   if (ev.key !== "Enter") {
     return false;
   }
   const { kind } = ctx.core.state.mode;
   if (kind === "confirmDelete") {
-    ctx.confirmDelete();
+    ctx.util.confirmDelete();
     ev.preventDefault();
     return true;
   }
   if (kind === "bulkConfirm") {
-    ctx.confirmBulkDelete();
+    ctx.util.confirmBulkDelete();
     ev.preventDefault();
     return true;
   }
@@ -97,7 +99,7 @@ function handleEnterConfirm(ctx: KeyboardContext, ev: KeyboardEvent): boolean {
 /* Runs the registry entry of an action. Returns false when feature
  * detection makes the action inert, so the event falls through. */
 function runRegistryEntry(
-  ctx: KeyboardContext,
+  ctx: ControllerParts,
   ev: KeyboardEvent,
   actionName: BuiltinAction,
 ): boolean {
@@ -115,13 +117,13 @@ function runRegistryEntry(
 /**
  * Dispatch a non-Escape key through the resolved keymap. Order: preview
  * scroll -> Ctrl+w -> Enter confirm commit -> gg chord -> registry entry.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  * @param ev The keydown event.
  * @returns True when a builtin consumed the event, so extension bindings
  *   (item 24) only see unclaimed keys.
  */
 function handleKeyboardAction(
-  ctx: KeyboardContext,
+  ctx: ControllerParts,
   ev: KeyboardEvent,
 ): boolean {
   if (handlePreviewScroll(ctx, ev)) {
@@ -132,7 +134,7 @@ function handleKeyboardAction(
     return closed;
   }
   const actionName =
-    ctx.keyToAction.get(getActionForKey(ev)) ?? ALIAS_ACTIONS[ev.key];
+    ctx.keymap.keyToAction.get(getActionForKey(ev)) ?? ALIAS_ACTIONS[ev.key];
   /* Any key other than a second chord prefix cancels a pending prefix;
    * the interrupting key still performs its own action. */
   const hadPendingG = ctx.core.chord.pending;
@@ -171,26 +173,25 @@ const bindingApplies = (
  * 'notTyping' (default) is inert while an input owns the keyboard; one
  * gated 'always' fires regardless. `run` returning true consumes the
  * event.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
+ * @param controller The controller, handed to the binding to act on.
  * @param ev The keydown event.
  * @param isTyping Whether a text input owns the keyboard.
  * @returns True when a binding consumed the event.
  */
 function runExtraBindings(
-  ctx: KeyboardContext,
+  ctx: ControllerParts,
+  controller: RangerController,
   ev: KeyboardEvent,
   isTyping: boolean,
 ): boolean {
-  if (ctx.extraBindings.length === 0) {
-    return false;
-  }
   const key = getActionForKey(ev);
-  for (const binding of ctx.extraBindings) {
+  for (const binding of ctx.options.extraBindings ?? []) {
     if (bindingApplies(binding, key, isTyping)) {
       const consumed = binding.run({
         focused: ctx.der.selectedNode(),
         activeFolderId: ctx.der.currentFolderId(),
-        controller: ctx.getController(),
+        controller,
       });
       if (consumed === true) {
         ev.preventDefault();

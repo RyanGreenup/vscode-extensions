@@ -8,10 +8,8 @@ import { cn } from "cn";
 import type {
   CreateRangerControllerOptions,
   RangerController,
-  VaultNode,
 } from "../../../ranger-modal/src";
-import type { RangerPreviewTransition } from "./ranger-columns";
-import type { RangerIcons } from "./ranger-icons";
+import type { RangerViewSettings } from "./ranger-view";
 
 import {
   DEFAULT_MAX_VISIBLE_COLUMNS,
@@ -24,15 +22,13 @@ import {
   dialogOverlayVariants,
   DialogPositioner,
 } from "../../dialog/src";
-import { RangerIconsProvider } from "./ranger-icons";
 import { RangerShell } from "./ranger-shell";
+import { RangerViewProvider } from "./ranger-view";
 
-interface RangerModalProps extends Omit<
-  CreateRangerControllerOptions,
-  "onClose" | "open"
-> {
-  /** Shows the tab bar with one tab too. */
-  alwaysShowTabs?: boolean;
+interface RangerModalProps
+  extends
+    Omit<CreateRangerControllerOptions, "onClose" | "open">,
+    RangerViewSettings {
   /**
    * Plays the enter and leave motion.
    *
@@ -41,27 +37,10 @@ interface RangerModalProps extends Omit<
   animate?: boolean;
   /** Classes for the dialog content. */
   class?: string;
-  /** Takes the place of the key hints in the footer. */
-  footerHints?: () => JSX.Element;
-  /** Replaces icons. The slots left out keep their default icon. */
-  icons?: Partial<RangerIcons>;
   onClose: () => void;
   /** Receives the controller, for a host that drives the modal itself. */
   onController?: (controller: RangerController) => void;
   open: Accessor<boolean>;
-  /**
-   * Draws the preview pane in place of the built-in one. The pane still
-   * scrolls with the preview keys.
-   */
-  preview?: (node: VaultNode | undefined) => JSX.Element;
-  /** Wraps the preview pane so a selection change can be animated. */
-  previewTransition?: RangerPreviewTransition;
-  /**
-   * The name of the root folder, and of the dialog.
-   *
-   * @default "Files"
-   */
-  title?: string;
 }
 
 const SHELL_CLASS = [
@@ -129,14 +108,16 @@ const RangerModal = (props: RangerModalProps): JSX.Element => (
     onController={props.onController}
     options={controllerOptions(props)}
   >
-    <RangerIconsProvider icons={props.icons}>
+    <RangerViewProvider settings={props}>
       <RangerDialog {...props} />
-    </RangerIconsProvider>
+    </RangerViewProvider>
   </RangerProvider>
 );
 
 /** The dialog, drawn from the controller of the provider above it. */
-const RangerDialog = (props: RangerModalProps): JSX.Element => {
+const RangerDialog = (
+  props: Pick<RangerModalProps, "animate" | "class" | "open">,
+): JSX.Element => {
   const ranger = useRanger();
   const content: { element?: HTMLElement } = {};
   return (
@@ -149,7 +130,7 @@ const RangerDialog = (props: RangerModalProps): JSX.Element => {
       modal={false}
       onOpenChange={(details) => {
         if (!details.open) {
-          props.onClose();
+          ranger.close();
         }
       }}
       open={props.open()}
@@ -172,7 +153,6 @@ const RangerDialog = (props: RangerModalProps): JSX.Element => {
           data-rs-ranger-positioner=""
         >
           <RangerShell
-            alwaysShowTabs={props.alwaysShowTabs ?? false}
             animate={props.animate ?? true}
             class={cn(
               dialogContentVariants({ size: "6xl" }),
@@ -183,13 +163,6 @@ const RangerDialog = (props: RangerModalProps): JSX.Element => {
             contentRef={(element) => {
               content.element = element;
             }}
-            footerHints={props.footerHints}
-            onClose={() => {
-              props.onClose();
-            }}
-            preview={props.preview}
-            previewTransition={props.previewTransition}
-            title={props.title ?? "Files"}
           />
         </DialogPositioner>
       </Portal>

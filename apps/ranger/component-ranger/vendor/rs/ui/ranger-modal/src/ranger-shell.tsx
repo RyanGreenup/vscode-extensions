@@ -1,49 +1,36 @@
 import type { JSX } from "@solidjs/web";
 
 import { Dialog as ArkDialog } from "@ark-ui/solid/dialog";
-import { createMemo } from "solid-js";
 
-import type { VaultFolder, VaultNode } from "../../../ranger-modal/src";
-import type { RangerPreviewTransition } from "./ranger-columns";
-
-import { ROOT_KEY, useRanger } from "../../../ranger-modal/src";
 import { ownButtonKeys } from "./keys";
-import { RangerChrome } from "./ranger-chrome";
 import { RangerColumns } from "./ranger-columns";
+import { RangerFilterBar } from "./ranger-filter-bar";
 import { RangerFooter } from "./ranger-footer";
+import { RangerHeader } from "./ranger-header";
 import { RangerOverlays } from "./ranger-overlays";
+import { RangerTabBar } from "./ranger-tab-bar";
+import { useRangerView } from "./ranger-view";
 
 interface RangerShellProps {
-  alwaysShowTabs: boolean;
   animate: boolean;
   /** Every class of the content. */
   class: string;
   /** Receives the content element, which the dialog focuses when it opens. */
   contentRef: (element: HTMLElement) => void;
-  footerHints: (() => JSX.Element) | undefined;
-  onClose: () => void;
-  preview: ((node: VaultNode | undefined) => JSX.Element) | undefined;
-  previewTransition: RangerPreviewTransition | undefined;
-  title: string;
 }
 
 /**
- * The dialog content: header, tabs, filter, columns and footer.
+ * The dialog content: header, tabs, filter, columns and footer. Each part
+ * reads the controller and the view settings from the context.
  *
  * It is made again each time the modal opens. The dialog traps focus in it
  * and gives focus back to the opener when it closes.
  */
 const RangerShell = (props: RangerShellProps): JSX.Element => {
-  const ranger = useRanger();
-  // The root crumb, then the folders down to the active column, so the
-  // index of a crumb is the depth of its column
-  const crumbPath = createMemo((): VaultFolder[] => [
-    { id: ROOT_KEY, kind: "folder", name: props.title },
-    ...ranger.path(),
-  ]);
+  const view = useRangerView();
   return (
     <ArkDialog.Content
-      aria-label={props.title}
+      aria-label={view.title}
       aria-modal="true"
       class={props.class}
       data-animate={props.animate ? undefined : "false"}
@@ -52,23 +39,11 @@ const RangerShell = (props: RangerShellProps): JSX.Element => {
       onKeyDown={ownButtonKeys}
       ref={props.contentRef}
     >
-      <RangerChrome
-        alwaysShowTabs={props.alwaysShowTabs}
-        onClose={props.onClose}
-        path={crumbPath()}
-        title={props.title}
-      />
-      <RangerColumns
-        preview={props.preview}
-        previewTransition={props.previewTransition}
-        title={props.title}
-      />
-      <RangerFooter
-        hints={props.footerHints}
-        keymap={ranger.keymap}
-        path={crumbPath()}
-        selectedNode={ranger.selectedNode()}
-      />
+      <RangerHeader />
+      <RangerTabBar />
+      <RangerFilterBar />
+      <RangerColumns />
+      <RangerFooter />
       <RangerOverlays />
     </ArkDialog.Content>
   );

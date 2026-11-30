@@ -1,7 +1,5 @@
-import type { RangerDataSource } from "../data-source";
-import type { Announce } from "../lib/announce";
 import type { VaultNode } from "../types";
-import type { ColumnStore } from "./columns";
+import type { ControllerParts } from "./parts";
 import type { RangerDerived } from "./state";
 import type { RangerCore } from "./store";
 
@@ -17,13 +15,10 @@ import { BROWSE, endMode, setError, setSel } from "./store";
  * surfaces the failure through `state.error`. */
 
 /** What the mutations read and write. */
-interface CrudContext {
-  core: RangerCore;
-  der: RangerDerived;
-  store: ColumnStore;
-  source: RangerDataSource;
-  announce: Announce;
-}
+type CrudParts = Pick<
+  ControllerParts,
+  "core" | "der" | "store" | "source" | "announcer"
+>;
 
 /** The mutations that go through the data source. */
 interface CrudActions {
@@ -76,11 +71,11 @@ const fail = (core: RangerCore, error: unknown): void => {
 
 /**
  * Creates the rename action.
- * @param ctx The mutation context.
+ * @param parts The modules the mutation works on.
  * @returns The rename action.
  */
 const createRenameNode =
-  ({ core, der, store, source }: CrudContext): CrudActions["renameNode"] =>
+  ({ core, der, store, source }: CrudParts): CrudActions["renameNode"] =>
   async (id, newName) => {
     if (source.rename === undefined) {
       endMode(core, "rename");
@@ -155,7 +150,7 @@ const forgetDeleted = (core: RangerCore, ids: readonly string[]): void => {
 
 /**
  * Creates the delete action.
- * @param ctx The mutation context.
+ * @param parts The modules the mutation works on.
  * @returns The delete action.
  */
 const createDeleteNodes =
@@ -164,8 +159,8 @@ const createDeleteNodes =
     der,
     store,
     source,
-    announce,
-  }: CrudContext): CrudActions["deleteNodes"] =>
+    announcer,
+  }: CrudParts): CrudActions["deleteNodes"] =>
   async (ids) => {
     if (source.remove === undefined || ids.length === 0) {
       return;
@@ -186,7 +181,7 @@ const createDeleteNodes =
     if (neighborId !== undefined) {
       setSel(core, activeParentId, neighborId);
     }
-    announce(`Deleted ${pluralItems(ids.length)}`);
+    announcer.announce(`Deleted ${pluralItems(ids.length)}`);
     await Promise.all(
       [...parents].map(async (parentId) => {
         await store.invalidate(parentId);
@@ -196,11 +191,11 @@ const createDeleteNodes =
 
 /**
  * Creates the create action.
- * @param ctx The mutation context.
+ * @param parts The modules the mutation works on.
  * @returns The create action.
  */
 const createCreateInCurrent =
-  ({ core, der, store, source }: CrudContext): CrudActions["createInCurrent"] =>
+  ({ core, der, store, source }: CrudParts): CrudActions["createInCurrent"] =>
   async (kind, name) => {
     const method = kind === "folder" ? source.createFolder : source.createNote;
     if (method === undefined) {
@@ -239,16 +234,17 @@ const createCreateInCurrent =
 
 /**
  * Creates the mutations of one controller.
- * @param ctx The store, column stack and data source the mutations work on.
+ * @param parts The store, column stack and data source the mutations work
+ *   on.
  * @returns The rename, delete and create actions.
  */
-function createCrudActions(ctx: CrudContext): CrudActions {
+function createCrudActions(parts: CrudParts): CrudActions {
   return {
-    renameNode: createRenameNode(ctx),
-    deleteNodes: createDeleteNodes(ctx),
-    createInCurrent: createCreateInCurrent(ctx),
+    renameNode: createRenameNode(parts),
+    deleteNodes: createDeleteNodes(parts),
+    createInCurrent: createCreateInCurrent(parts),
   };
 }
 
 export { createCrudActions };
-export type { CrudActions, CrudContext };
+export type { CrudActions };

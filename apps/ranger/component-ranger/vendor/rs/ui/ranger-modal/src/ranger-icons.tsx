@@ -1,5 +1,4 @@
 import type { JSX } from "@solidjs/web";
-import type { ParentProps } from "solid-js";
 
 import ArrowUpDown from "@lucide/solid/icons/arrow-up-down";
 import Check from "@lucide/solid/icons/check";
@@ -14,7 +13,6 @@ import Scissors from "@lucide/solid/icons/scissors";
 import Trash from "@lucide/solid/icons/trash";
 import TriangleAlert from "@lucide/solid/icons/triangle-exclamation-point";
 import X from "@lucide/solid/icons/x";
-import { createContext, createMemo, useContext } from "solid-js";
 
 /** The icon slots of the modal. Each one can be replaced through `icons`. */
 interface RangerIcons {
@@ -80,55 +78,5 @@ const resolveIcons = (
   ...icons,
 });
 
-/** The icons of the nearest `RangerIconsProvider`. */
-const RangerIconsContext = createContext<RangerIcons>();
-
-interface RangerIconsProviderProps extends ParentProps {
-  /** Replaces icons. The slots left out keep their default icon. */
-  icons: Partial<RangerIcons> | undefined;
-}
-
-/**
- * Provides the icons of the modal to the component tree.
- *
- * Each slot of the value is a getter over the resolved icons, so a host that
- * changes `icons` later is seen by every reader, and a reader writes
- * `icons.folder()` as it would with a plain object.
- */
-function RangerIconsProvider(props: RangerIconsProviderProps): JSX.Element {
-  const resolved = createMemo(() => resolveIcons(props.icons));
-  /*
-   * Made before the JSX: an inline object in `value=` compiles to a getter,
-   * which would make a new object each time the prop is read.
-   */
-  const icons = Object.defineProperties(
-    {},
-    Object.fromEntries(
-      Object.keys(defaultIcons).map((slot) => [
-        slot,
-        {
-          enumerable: true,
-          get: () => resolved()[slot as keyof RangerIcons],
-        },
-      ]),
-    ),
-  ) as RangerIcons;
-  return (
-    <RangerIconsContext value={icons}>{props.children}</RangerIconsContext>
-  );
-}
-
-/**
- * The icons of the nearest `RangerIconsProvider`.
- *
- * ## Throws
- *
- * Throws when there is no `RangerIconsProvider` above the caller.
- * @returns Every icon slot.
- */
-function useRangerIcons(): RangerIcons {
-  return useContext(RangerIconsContext);
-}
-
-export { RangerIconsProvider, resolveIcons, useRangerIcons };
-export type { RangerIcons, RangerIconsProviderProps };
+export { defaultIcons, resolveIcons };
+export type { RangerIcons };

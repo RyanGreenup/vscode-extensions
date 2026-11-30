@@ -23,15 +23,20 @@ import { activeTabOf } from "./store";
  * sibling tab stale (cut in tab 1, paste in tab 2 removes the item from
  * tab 1's view too). With a single tab the fan-out is free. */
 
-/** The tab actions, the active tab and the column store over it. */
-interface RangerTabs {
-  /** The active tab. */
+/** The active tab and the tab actions. */
+interface TabActions {
+  /** The active tab: its column stack, focus memory and filter. */
   tab: Accessor<TabData>;
   newTab: () => void;
   closeTab: (index?: number) => boolean;
   activateTab: (index: number) => void;
   nextTab: () => void;
   prevTab: () => void;
+}
+
+/** The tab actions and the column store over the active tab. */
+interface RangerTabs {
+  actions: TabActions;
   /** Acts on the active tab's column stack; invalidation fans out. */
   store: ColumnStore;
   /** The column store of the active tab itself. */
@@ -225,16 +230,11 @@ function createTabs(source: RangerDataSource, core: RangerCore): RangerTabs {
   };
 
   return {
-    tab,
-    newTab,
-    closeTab,
-    activateTab,
-    nextTab,
-    prevTab,
+    actions: { tab, newTab, closeTab, activateTab, nextTab, prevTab },
     store: createStoreFacade(stores, active),
     activeStore: active,
   };
 }
 
 export { createTabs };
-export type { RangerTabs };
+export type { RangerTabs, TabActions };

@@ -1,12 +1,14 @@
 import type { VaultNode } from "../types";
 import type { BuiltinAction } from "./keymap";
-import type { KeyboardContext, MutationCapabilities } from "./types";
+import type { ControllerParts } from "./parts";
+import type { RangerCore } from "./store";
+import type { MutationCapabilities } from "./types";
 
 import { isFolder } from "../types";
 import { detach, getCreateKind } from "./helpers";
 import { setMode } from "./store";
 
-type NavigationAction = (ctx: KeyboardContext, ev: KeyboardEvent) => void;
+type NavigationAction = (ctx: ControllerParts, ev: KeyboardEvent) => void;
 
 /** One entry of the builtin action registry. */
 interface KeyboardActionEntry {
@@ -19,27 +21,27 @@ interface KeyboardActionEntry {
 
 /**
  * Moves focus back to the parent column.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  */
-function navigateToParent(ctx: KeyboardContext): void {
+function navigateToParent(ctx: ControllerParts): void {
   ctx.store.ascend();
 }
 
 /**
  * Puts the keyboard focus in the filter input.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  */
-function focusFilterAction(ctx: KeyboardContext): void {
+function focusFilterAction(ctx: ControllerParts): void {
   ctx.core.elements.filter?.focus();
 }
 
 /**
  * `l` / ArrowRight: folders descend; an empty folder shows the empty
  * state (SPEC item 4); notes do nothing.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  * @param ev The keydown event.
  */
-function descendAction(ctx: KeyboardContext, ev: KeyboardEvent): void {
+function descendAction(ctx: ControllerParts, ev: KeyboardEvent): void {
   const sel = ctx.der.selectedNode();
   if (sel === undefined) {
     return;
@@ -53,10 +55,10 @@ function descendAction(ctx: KeyboardContext, ev: KeyboardEvent): void {
 /**
  * `open` (Enter): folders descend like `descend`; notes open through the
  * consumer callback and close the modal.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  * @param ev The keydown event.
  */
-function openAction(ctx: KeyboardContext, ev: KeyboardEvent): void {
+function openAction(ctx: ControllerParts, ev: KeyboardEvent): void {
   const sel = ctx.der.selectedNode();
   if (sel === undefined) {
     return;
@@ -64,16 +66,16 @@ function openAction(ctx: KeyboardContext, ev: KeyboardEvent): void {
   if (isFolder(sel)) {
     ctx.store.descend(sel.id);
   } else {
-    ctx.onOpenNote?.(sel);
-    ctx.onClose();
+    ctx.options.onOpenNote?.(sel);
+    ctx.options.onClose();
   }
   ev.preventDefault();
 }
 
-const getSelectedActionNode = (ctx: KeyboardContext): VaultNode | undefined =>
+const getSelectedActionNode = (ctx: ControllerParts): VaultNode | undefined =>
   ctx.der.selectedNode();
 
-function toggleMark(id: string, core: KeyboardContext["core"]): void {
+function toggleMark(id: string, core: RangerCore): void {
   core.setState((draft) => {
     if (draft.marked[id] === true) {
       // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks are keyed by id
@@ -86,9 +88,9 @@ function toggleMark(id: string, core: KeyboardContext["core"]): void {
 
 /**
  * Toggles the mark of the focused item.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  */
-function markSelectedForAction(ctx: KeyboardContext): void {
+function markSelectedForAction(ctx: ControllerParts): void {
   const sel = getSelectedActionNode(ctx);
   if (sel !== undefined) {
     toggleMark(sel.id, ctx.core);
@@ -97,9 +99,9 @@ function markSelectedForAction(ctx: KeyboardContext): void {
 
 /**
  * Opens the rename input on the focused item.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  */
-function renameSelectedForAction(ctx: KeyboardContext): void {
+function renameSelectedForAction(ctx: ControllerParts): void {
   const sel = getSelectedActionNode(ctx);
   if (sel !== undefined) {
     setMode(ctx.core, { kind: "rename", id: sel.id });
@@ -108,9 +110,9 @@ function renameSelectedForAction(ctx: KeyboardContext): void {
 
 /**
  * Asks to confirm the delete of the focused item.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  */
-function deleteSelectedForAction(ctx: KeyboardContext): void {
+function deleteSelectedForAction(ctx: ControllerParts): void {
   const sel = getSelectedActionNode(ctx);
   if (sel !== undefined) {
     setMode(ctx.core, { kind: "confirmDelete", id: sel.id });
@@ -131,8 +133,8 @@ const beginCreateFolderAction: NavigationAction = (ctx) => {
 
 /**
  * Builtin action registry (SPEC item 24): one entry per BuiltinAction;
- * which key triggers which entry is decided by the resolved keymap on the
- * keyboard context, never by literals here. `jumpFirst` doubles as the gg
+ * which key triggers which entry is decided by the resolved keymap, never
+ * by literals here. The resolved keymap has no tab keys while tabs are off. `jumpFirst` doubles as the gg
  * chord prefix and is intercepted by the dispatcher before this table.
  */
 const ACTIONS: Record<BuiltinAction, KeyboardActionEntry> = {
@@ -172,7 +174,7 @@ const ACTIONS: Record<BuiltinAction, KeyboardActionEntry> = {
   },
   sort: {
     execute: (ctx) => {
-      ctx.cycleSortKey();
+      ctx.util.cycleSortKey();
     },
     preventDefault: true,
   },
@@ -202,39 +204,39 @@ const ACTIONS: Record<BuiltinAction, KeyboardActionEntry> = {
   },
   cut: {
     execute: (ctx) => {
-      ctx.cut();
+      ctx.util.cut();
     },
     preventDefault: true,
     can: (can) => can.move,
   },
   paste: {
     execute: (ctx) => {
-      detach(ctx.paste());
+      detach(ctx.util.paste());
     },
     preventDefault: true,
     can: (can) => can.move,
   },
   newTab: {
     execute: (ctx) => {
-      ctx.tabs?.newTab();
+      ctx.tabs.newTab();
     },
     preventDefault: true,
   },
   prevTab: {
     execute: (ctx) => {
-      ctx.tabs?.prevTab();
+      ctx.tabs.prevTab();
     },
     preventDefault: true,
   },
   nextTab: {
     execute: (ctx) => {
-      ctx.tabs?.nextTab();
+      ctx.tabs.nextTab();
     },
     preventDefault: true,
   },
   closeTab: {
     execute: (ctx) => {
-      ctx.tabs?.closeTab();
+      ctx.tabs.closeTab();
     },
     preventDefault: true,
   },

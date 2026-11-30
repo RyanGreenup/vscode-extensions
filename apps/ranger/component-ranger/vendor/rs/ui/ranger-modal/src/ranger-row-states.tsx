@@ -7,9 +7,9 @@ import type { CreatingState } from "../../../ranger-modal/src";
 
 import { Button } from "../../button/src";
 import { ItemContent, ItemMedia, ItemTitle, Item } from "../../item/src";
-import { useRangerIcons } from "./ranger-icons";
 import { RangerNameInput } from "./ranger-name-input";
 import { ROW_CLASS } from "./ranger-row";
+import { useRangerIcons } from "./ranger-view";
 
 interface RangerCreateRowProps {
   creating: CreatingState;

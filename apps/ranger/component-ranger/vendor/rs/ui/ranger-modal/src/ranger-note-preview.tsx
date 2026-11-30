@@ -11,7 +11,7 @@ import {
   DataListItemLabel,
   DataListItemValue,
 } from "../../data-list/src";
-import { useRangerIcons } from "./ranger-icons";
+import { useRangerIcons } from "./ranger-view";
 
 const RELATED_LIMIT = 4;
 

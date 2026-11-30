@@ -3,34 +3,19 @@ import type { JSX } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, onCleanup } from "solid-js";
 
-import type { VaultNode } from "../../../ranger-modal/src";
-
 import { useRanger } from "../../../ranger-modal/src";
 import { ScrollArea } from "../../scroll-area/src";
 import { RangerColumn } from "./ranger-column";
 import { RangerPreview } from "./ranger-preview";
+import { useRangerView } from "./ranger-view";
 import { createTrackLayout, PREVIEW_WIDTH_RATIO } from "./track-layout";
-
-/**
- * Wraps the preview pane so a selection change can be animated. With a
- * wrapper, the pane is made again for each selection, which gives the
- * wrapper something that enters and leaves.
- */
-type RangerPreviewTransition = (props: {
-  children: JSX.Element;
-}) => JSX.Element;
-
-interface RangerColumnsProps {
-  preview: ((node: VaultNode | undefined) => JSX.Element) | undefined;
-  previewTransition: RangerPreviewTransition | undefined;
-  title: string;
-}
 
 const NO_SELECTION_KEY = "__ranger_no_selection__";
 
 /** The preview pane: the one the consumer draws, or the built-in one. */
-const PreviewSlot = (props: RangerColumnsProps): JSX.Element => {
+const PreviewSlot = (): JSX.Element => {
   const ranger = useRanger();
+  const view = useRangerView();
   const setScrollTarget = (element: HTMLElement): void => {
     ranger.elements.preview = element;
   };
@@ -43,7 +28,7 @@ const PreviewSlot = (props: RangerColumnsProps): JSX.Element => {
           scrollRef={setScrollTarget}
         />
       }
-      when={props.preview}
+      when={view.preview}
     >
       {(slot) => (
         <section
@@ -66,8 +51,9 @@ const PreviewSlot = (props: RangerColumnsProps): JSX.Element => {
  * The body of the modal: a window over the stack of columns that ends at the
  * active one, and the preview pane while there is room for it.
  */
-const RangerColumns = (props: RangerColumnsProps): JSX.Element => {
+const RangerColumns = (): JSX.Element => {
   const ranger = useRanger();
+  const view = useRangerView();
   const layout = createTrackLayout(() => ranger.maxVisibleColumns());
   onCleanup(() => {
     ranger.elements.preview = undefined;
@@ -86,11 +72,11 @@ const RangerColumns = (props: RangerColumnsProps): JSX.Element => {
     return Array.from({ length: active - start + 1 }, (_, i) => start + i);
   });
   const labelAt = (depth: number): string =>
-    depth === 0 ? props.title : (ranger.path().at(depth - 1)?.name ?? "");
+    depth === 0 ? view.title : (ranger.path().at(depth - 1)?.name ?? "");
   const previewKey = createMemo(
     (): string => ranger.selectedNode()?.id ?? NO_SELECTION_KEY,
   );
-  const PreviewTransition = dynamic(() => props.previewTransition);
+  const PreviewTransition = dynamic(() => view.previewTransition);
   const gridColumns = (): string => {
     const stack = `repeat(${depths().length}, minmax(0, 1fr))`;
     return layout.showPreview() ? `${stack} ${PREVIEW_WIDTH_RATIO}fr` : stack;
@@ -106,13 +92,10 @@ const RangerColumns = (props: RangerColumnsProps): JSX.Element => {
         {(depth) => <RangerColumn depth={depth} label={labelAt(depth)} />}
       </For>
       <Show when={layout.showPreview()}>
-        <Show
-          fallback={<PreviewSlot {...props} />}
-          when={props.previewTransition}
-        >
+        <Show fallback={<PreviewSlot />} when={view.previewTransition}>
           <PreviewTransition>
             <Show keyed when={previewKey()}>
-              {(_key) => <PreviewSlot {...props} />}
+              {(_key) => <PreviewSlot />}
             </Show>
           </PreviewTransition>
         </Show>
@@ -122,4 +105,3 @@ const RangerColumns = (props: RangerColumnsProps): JSX.Element => {
 };
 
 export { RangerColumns };
-export type { RangerPreviewTransition };

@@ -9,9 +9,9 @@ import { Badge } from "../../badge/src";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "../../item/src";
 import { ScrollArea } from "../../scroll-area/src";
 import { RangerColumnSkeleton } from "./ranger-column-states";
-import { useRangerIcons } from "./ranger-icons";
 import { RangerNotePreview } from "./ranger-note-preview";
 import { RangerRowMeta, RangerRowName, ROW_CLASS } from "./ranger-row";
+import { useRangerIcons } from "./ranger-view";
 
 const FOLDER_PREVIEW_LIMIT = 40;
 const PREVIEW_SKELETON_COUNT = 5;

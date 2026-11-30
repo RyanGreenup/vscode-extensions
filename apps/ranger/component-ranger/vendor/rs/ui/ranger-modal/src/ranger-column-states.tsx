@@ -18,7 +18,7 @@ import {
 } from "../../empty/src";
 import { Kbd } from "../../kbd/src";
 import { Skeleton } from "../../skeleton/src";
-import { useRangerIcons } from "./ranger-icons";
+import { useRangerIcons } from "./ranger-view";
 
 /** The widths of the ghost rows, so the skeleton does not look like a table. */
 const SKELETON_WIDTHS = [

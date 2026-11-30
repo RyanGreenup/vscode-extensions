@@ -1,7 +1,5 @@
-import type { VaultNode, VaultNote } from "../types";
-import type { ColumnStore } from "./columns";
-import type { CrudActions } from "./crud-actions";
-import type { RangerCore } from "./store";
+import type { VaultNode } from "../types";
+import type { ControllerParts } from "./parts";
 import type { ColumnHandlers } from "./types";
 
 import { isFolder } from "../types";
@@ -9,13 +7,10 @@ import { detach } from "./helpers";
 import { endMode, setSel } from "./store";
 
 /** What the column handlers work on. */
-interface HandlerContext {
-  core: RangerCore;
-  store: ColumnStore;
-  crud: CrudActions;
-  onClose: () => void;
-  onOpenNote: ((note: VaultNote) => void) | undefined;
-}
+type HandlerParts = Pick<
+  ControllerParts,
+  "core" | "store" | "crud" | "util" | "options"
+>;
 
 /**
  * Mouse parity (SPEC item 12): every mouse action funnels through the
@@ -26,7 +21,7 @@ interface HandlerContext {
  *   depth are built once and reused.
  */
 function createColumnHandlersFactory(
-  ctx: HandlerContext,
+  ctx: HandlerParts,
 ): (depth: number) => ColumnHandlers {
   const cache = new Map<number, ColumnHandlers>();
 
@@ -64,8 +59,8 @@ function createColumnHandlersFactory(
         ctx.store.descend(id);
         return;
       }
-      ctx.onOpenNote?.(node);
-      ctx.onClose();
+      ctx.options.onOpenNote?.(node);
+      ctx.options.onClose();
     },
     onHover: (id) => {
       focusIn(depth, id);
@@ -73,12 +68,7 @@ function createColumnHandlersFactory(
     onRename: (id, name) => {
       detach(ctx.crud.renameNode(id, name));
     },
-    onConfirmDelete: () => {
-      const { mode } = ctx.core.state;
-      if (mode.kind === "confirmDelete") {
-        detach(ctx.crud.deleteNodes([mode.id]));
-      }
-    },
+    onConfirmDelete: ctx.util.confirmDelete,
     onCancelDelete: () => {
       endMode(ctx.core, "confirmDelete");
     },
@@ -110,4 +100,3 @@ function createColumnHandlersFactory(
 }
 
 export { createColumnHandlersFactory };
-export type { HandlerContext };

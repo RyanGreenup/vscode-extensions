@@ -1,11 +1,6 @@
-import type { RangerDataSource } from "../data-source";
-import type { Announce } from "../lib/announce";
 import type { SortKey, VaultNode } from "../types";
-import type { ColumnStore } from "./columns";
-import type { CrudActions } from "./crud-actions";
-import type { RangerDerived } from "./state";
+import type { ControllerParts } from "./parts";
 import type { RangerCore } from "./store";
-import type { MutationCapabilities } from "./types";
 
 import { toErrorMessage } from "./columns";
 import { pluralItems } from "./constants";
@@ -13,16 +8,10 @@ import { detach } from "./helpers";
 import { endMode, setError, setMode, setSel } from "./store";
 
 /** What the utility actions read and write. */
-interface UtilContext {
-  core: RangerCore;
-  der: RangerDerived;
-  store: ColumnStore;
-  source: RangerDataSource;
-  crud: CrudActions;
-  can: MutationCapabilities;
-  announce: Announce;
-  onSortKeyChange: ((key: SortKey) => void) | undefined;
-}
+type UtilParts = Pick<
+  ControllerParts,
+  "core" | "der" | "store" | "source" | "crud" | "can" | "announcer" | "options"
+>;
 
 /** Sort, marks, bulk delete, and cut and paste. */
 interface UtilActions {
@@ -31,6 +20,8 @@ interface UtilActions {
   requestBulkDelete: () => void;
   confirmBulkDelete: () => void;
   cancelBulkDelete: () => void;
+  /** Deletes the item whose delete waits for confirmation, if any. */
+  confirmDelete: () => void;
   cut: () => void;
   clearCut: () => void;
   paste: () => Promise<void>;
@@ -45,11 +36,11 @@ interface PastePlan {
 
 /**
  * Creates the sort and marks actions.
- * @param ctx The utility context.
+ * @param ctx The modules the actions work on.
  * @returns The sort key cycle and the marks and bulk delete actions.
  */
 const createMarkActions = (
-  ctx: UtilContext,
+  ctx: UtilParts,
 ): Pick<
   UtilActions,
   | "cycleSortKey"
@@ -57,6 +48,7 @@ const createMarkActions = (
   | "requestBulkDelete"
   | "confirmBulkDelete"
   | "cancelBulkDelete"
+  | "confirmDelete"
 > => {
   const { core, der, crud, can } = ctx;
 
@@ -71,7 +63,7 @@ const createMarkActions = (
       }
       draft.sortKey = next;
     });
-    ctx.onSortKeyChange?.(next);
+    ctx.options.onSortKeyChange?.(next);
   };
 
   const clearMarks = (): void => {
@@ -96,24 +88,32 @@ const createMarkActions = (
     endMode(core, "bulkConfirm");
   };
 
+  const confirmDelete = (): void => {
+    const { mode } = core.state;
+    if (mode.kind === "confirmDelete") {
+      detach(crud.deleteNodes([mode.id]));
+    }
+  };
+
   return {
     cycleSortKey,
     clearMarks,
     requestBulkDelete,
     confirmBulkDelete,
     cancelBulkDelete,
+    confirmDelete,
   };
 };
 
 /**
  * Creates the cut actions.
- * @param ctx The utility context.
+ * @param ctx The modules the actions work on.
  * @returns The cut action and the action that clears the cut state.
  */
 const createCutActions = (
-  ctx: UtilContext,
+  ctx: UtilParts,
 ): Pick<UtilActions, "cut" | "clearCut"> => {
-  const { core, der, can, announce } = ctx;
+  const { core, der, can, announcer } = ctx;
 
   /* Cut (SPEC item 20): the marked set when non-empty, else the focused
    * item. Each id's parent folder is recorded at cut time so paste can
@@ -138,7 +138,7 @@ const createCutActions = (
     core.setState((draft) => {
       draft.cut = cut;
     });
-    announce(`${pluralItems(ids.length)} cut`);
+    announcer.announce(`${pluralItems(ids.length)} cut`);
   };
 
   const clearCut = (): void => {
@@ -154,10 +154,10 @@ const createCutActions = (
  * Runs the paste checks that need no fetch: the move must be possible,
  * something must be cut, and the cut items must not already be in the
  * target folder (a same-folder no-op is rejected with a message).
- * @param ctx The utility context.
+ * @param ctx The modules the actions work on.
  * @returns The plan of the paste, or undefined when there is nothing to do.
  */
-const planPaste = (ctx: UtilContext): PastePlan | undefined => {
+const planPaste = (ctx: UtilParts): PastePlan | undefined => {
   const { core, der, source, can } = ctx;
   if (!can.move || source.move === undefined) {
     return undefined;
@@ -201,15 +201,15 @@ const rejectOwnSubtree = (
  * before calling the source: a same-folder no-op, or a target inside a
  * cut folder's own subtree (checked through source.getPathTo; a root
  * target needs no check).
- * @param ctx The utility context.
+ * @param ctx The modules the actions work on.
  * @param clearCut The action that clears the cut state.
  * @returns The paste action.
  */
 const createPaste = (
-  ctx: UtilContext,
+  ctx: UtilParts,
   clearCut: () => void,
 ): UtilActions["paste"] => {
-  const { core, store, source, announce } = ctx;
+  const { core, store, source, announcer } = ctx;
 
   /* Runs after a successful move: repairs the UI state, then refetches
    * the source folders and the target. */
@@ -219,7 +219,7 @@ const createPaste = (
   ): Promise<unknown> => {
     clearCut();
     setSel(core, plan.target, plan.firstId);
-    announce(`Moved ${pluralItems(plan.ids.length)}`);
+    announcer.announce(`Moved ${pluralItems(plan.ids.length)}`);
     return Promise.all(
       [...new Set([...sourceParents, plan.target])].map(async (parentId) => {
         await store.invalidate(parentId);
@@ -262,11 +262,11 @@ const createPaste = (
  * @param ctx The store, column stack, data source and mutations to work on.
  * @returns The sort, marks, bulk delete, cut and paste actions.
  */
-function createUtilActions(ctx: UtilContext): UtilActions {
+function createUtilActions(ctx: UtilParts): UtilActions {
   const marks = createMarkActions(ctx);
   const cuts = createCutActions(ctx);
   return { ...marks, ...cuts, paste: createPaste(ctx, cuts.clearCut) };
 }
 
 export { createUtilActions };
-export type { UtilActions, UtilContext };
+export type { UtilActions };

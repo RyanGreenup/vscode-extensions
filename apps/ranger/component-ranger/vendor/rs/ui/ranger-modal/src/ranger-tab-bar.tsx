@@ -1,54 +1,48 @@
 import type { JSX } from "@solidjs/web";
-import type { Accessor } from "solid-js";
 
 import { For, Show } from "solid-js";
 
 import type { TabData } from "../../../ranger-modal/src";
 
-import { tabLabel } from "../../../ranger-modal/src";
+import { tabLabel, useRanger } from "../../../ranger-modal/src";
 import { Button } from "../../button/src";
 import { Tabs, TabsList, TabsTrigger } from "../../tabs/src";
 import { ownTabKeys } from "./keys";
-import { useRangerIcons } from "./ranger-icons";
-
-interface RangerTabBarProps {
-  activeTabIndex: Accessor<number>;
-  /** Shows the bar with one tab too. It normally appears with the second. */
-  alwaysShow: boolean;
-  onActivate: (index: number) => void;
-  onClose: (index: number) => void;
-  onNewTab: () => void;
-  /** The name of a tab that sits at the root. */
-  rootLabel: string;
-  tabs: Accessor<TabData[]>;
-}
+import { useRangerView } from "./ranger-view";
 
 /**
- * The tab strip. Each tab keeps its own place in the tree.
+ * The tab strip. Each tab keeps its own place in the tree. It appears with
+ * the second tab, or with one tab too under `alwaysShowTabs`, and never
+ * while tabs are off.
  *
  * The controller holds the tabs, so the strip is controlled: it shows the
  * active tab and reports the tab a person picks. A tab is known by its index.
  */
-const RangerTabBar = (props: RangerTabBarProps): JSX.Element => {
-  const icons = useRangerIcons();
+const RangerTabBar = (): JSX.Element => {
+  const ranger = useRanger();
+  const view = useRangerView();
+  const { icons } = view;
+  const tabs = (): TabData[] => ranger.state.tabs;
   return (
-    <Show when={props.tabs().length > 1 || props.alwaysShow}>
+    <Show
+      when={ranger.tabsEnabled && (tabs().length > 1 || view.alwaysShowTabs)}
+    >
       <Tabs
         class="shrink-0 gap-0 border-b px-2 py-1"
         data-part="tabbar"
         onKeyDown={ownTabKeys}
         onValueChange={(details) => {
-          props.onActivate(Number(details.value));
+          ranger.activateTab(Number(details.value));
         }}
-        value={String(props.activeTabIndex())}
+        value={String(ranger.state.activeTabIndex)}
       >
         <TabsList aria-label="Tabs" class="justify-start gap-1">
-          <For each={props.tabs()}>
+          <For each={tabs()}>
             {(tab, index) => (
               <span
                 class="flex h-full items-center"
                 data-active={
-                  index() === props.activeTabIndex() ? "" : undefined
+                  index() === ranger.state.activeTabIndex ? "" : undefined
                 }
                 data-part="tab"
                 role="presentation"
@@ -59,16 +53,16 @@ const RangerTabBar = (props: RangerTabBarProps): JSX.Element => {
                   value={String(index())}
                 >
                   <span class="truncate" data-part="tab-name">
-                    {tabLabel(tab) ?? props.rootLabel}
+                    {tabLabel(tab) ?? view.title}
                   </span>
                 </TabsTrigger>
-                <Show when={props.tabs().length > 1}>
+                <Show when={tabs().length > 1}>
                   <Button
                     aria-label={`Close tab ${index() + 1}`}
                     class="relative z-1 text-muted-foreground"
                     data-part="tab-close"
                     onClick={() => {
-                      props.onClose(index());
+                      ranger.closeTab(index());
                     }}
                     size="icon-xs"
                     variant="ghost"
@@ -84,7 +78,7 @@ const RangerTabBar = (props: RangerTabBarProps): JSX.Element => {
             class="relative z-1 text-muted-foreground"
             data-part="tab-new"
             onClick={() => {
-              props.onNewTab();
+              ranger.newTab();
             }}
             size="icon-xs"
             title="New tab"

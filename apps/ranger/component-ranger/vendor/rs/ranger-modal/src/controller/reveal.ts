@@ -1,18 +1,14 @@
-import type { RangerDataSource } from "../data-source";
-import type { Announce } from "../lib/announce";
 import type { VaultNode } from "../types";
 import type { ColumnStore } from "./columns";
-import type { RangerCore } from "./store";
+import type { ControllerParts } from "./parts";
 
 import { setSel } from "./store";
 
 /** What a reveal reads and writes. */
-interface RevealDeps {
-  source: RangerDataSource;
-  store: ColumnStore;
-  core: RangerCore;
-  announce: Announce;
-}
+type RevealParts = Pick<
+  ControllerParts,
+  "source" | "store" | "core" | "announcer"
+>;
 
 /** Options of one reveal. */
 interface RevealOptions {
@@ -66,7 +62,7 @@ const reloadStale = (
  * @returns The fetches that were started.
  */
 const applyTrail = (
-  deps: RevealDeps,
+  deps: RevealParts,
   trail: readonly VaultNode[],
   target: { id: string; enter: boolean },
 ): Promise<void>[] => {
@@ -96,7 +92,7 @@ const applyTrail = (
  * @param deps The data source, column stack, store and announcer to use.
  * @returns The reveal action.
  */
-function createRevealAction(deps: RevealDeps): RevealAction {
+function createRevealAction(deps: RevealParts): RevealAction {
   /* A second reveal while one is in flight wins wholesale: stale
    * generations bail after every await. loadDepth's per-depth tokens
    * independently discard stale fetch resolutions. */
@@ -112,7 +108,7 @@ function createRevealAction(deps: RevealDeps): RevealAction {
       if (gen !== generation) {
         return;
       }
-      deps.announce(
+      deps.announcer.announce(
         "Could not reveal the item, returned to the top level",
         "assertive",
       );

@@ -8,7 +8,7 @@ import { useRanger } from "../../../ranger-modal/src";
 import { ActionBarSeparator, ActionBarValue } from "../../action-bar/src";
 import { Alert, AlertDescription } from "../../alert/src";
 import { Button } from "../../button/src";
-import { useRangerIcons } from "./ranger-icons";
+import { useRangerIcons } from "./ranger-view";
 
 interface RangerBulkBarProps {
   /** Hides the delete button when the data source cannot remove. */

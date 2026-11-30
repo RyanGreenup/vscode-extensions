@@ -1,4 +1,4 @@
-import type { KeyboardContext } from "./types";
+import type { ControllerParts } from "./parts";
 
 import { clearPendingG } from "./keyboard-chord";
 import { BROWSE, setFilter } from "./store";
@@ -7,7 +7,7 @@ type EscapeAction = (() => void) | undefined;
 
 /* Rename, create, a delete confirmation and the armed bulk bar are the
  * modes; only one is open at a time. */
-function getModeEscapeAction(ctx: KeyboardContext): EscapeAction {
+function getModeEscapeAction(ctx: ControllerParts): EscapeAction {
   if (ctx.core.state.mode.kind !== "browse") {
     return () => {
       ctx.core.setState((draft) => {
@@ -18,7 +18,7 @@ function getModeEscapeAction(ctx: KeyboardContext): EscapeAction {
   return undefined;
 }
 
-function getCutEscapeAction(ctx: KeyboardContext): EscapeAction {
+function getCutEscapeAction(ctx: ControllerParts): EscapeAction {
   if (ctx.der.cutIds().length > 0) {
     return () => {
       ctx.core.setState((draft) => {
@@ -29,7 +29,7 @@ function getCutEscapeAction(ctx: KeyboardContext): EscapeAction {
   return undefined;
 }
 
-function getMarksEscapeAction(ctx: KeyboardContext): EscapeAction {
+function getMarksEscapeAction(ctx: ControllerParts): EscapeAction {
   if (ctx.der.markedIds().length > 0) {
     return () => {
       ctx.core.setState((draft) => {
@@ -40,7 +40,7 @@ function getMarksEscapeAction(ctx: KeyboardContext): EscapeAction {
   return undefined;
 }
 
-function getFilterBlurEscapeAction(ctx: KeyboardContext): EscapeAction {
+function getFilterBlurEscapeAction(ctx: ControllerParts): EscapeAction {
   if (ctx.core.state.filterFocused) {
     return () => {
       ctx.core.elements.filter?.blur();
@@ -49,8 +49,8 @@ function getFilterBlurEscapeAction(ctx: KeyboardContext): EscapeAction {
   return undefined;
 }
 
-function getFilterClearEscapeAction(ctx: KeyboardContext): EscapeAction {
-  if (ctx.tab().filter !== "") {
+function getFilterClearEscapeAction(ctx: ControllerParts): EscapeAction {
+  if (ctx.tabs.tab().filter !== "") {
     return () => {
       setFilter(ctx.core, "");
     };
@@ -62,7 +62,7 @@ function getFilterClearEscapeAction(ctx: KeyboardContext): EscapeAction {
  * (SPEC item 22): the open mode (rename, create, delete confirm, bulk
  * delete confirm) -> clear cut -> clear marks -> blur filter -> clear
  * filter -> close (in handleKeyboardEscape). */
-function createEscapeAction(ctx: KeyboardContext): EscapeAction {
+function createEscapeAction(ctx: ControllerParts): EscapeAction {
   const actions = [
     getModeEscapeAction(ctx),
     getCutEscapeAction(ctx),
@@ -81,10 +81,10 @@ function createEscapeAction(ctx: KeyboardContext): EscapeAction {
 /**
  * Handles Escape: it leaves the innermost open state, or closes the modal
  * when nothing is open. The event is always consumed.
- * @param ctx The keyboard context.
+ * @param ctx The modules of the controller.
  * @param ev The keydown event.
  */
-function handleKeyboardEscape(ctx: KeyboardContext, ev: KeyboardEvent): void {
+function handleKeyboardEscape(ctx: ControllerParts, ev: KeyboardEvent): void {
   clearPendingG(ctx);
   const action = createEscapeAction(ctx);
   if (action !== undefined) {
@@ -92,7 +92,7 @@ function handleKeyboardEscape(ctx: KeyboardContext, ev: KeyboardEvent): void {
     ev.preventDefault();
     return;
   }
-  ctx.onClose();
+  ctx.options.onClose();
   ev.preventDefault();
 }
 

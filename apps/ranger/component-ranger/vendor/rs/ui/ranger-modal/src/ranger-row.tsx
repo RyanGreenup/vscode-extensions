@@ -13,8 +13,8 @@ import {
   ItemMedia,
   ItemTitle,
 } from "../../item/src";
-import { useRangerIcons } from "./ranger-icons";
 import { RangerNameInput } from "./ranger-name-input";
+import { useRangerIcons } from "./ranger-view";
 
 /**
  * Whether a note row shows its size and the time it was last updated.

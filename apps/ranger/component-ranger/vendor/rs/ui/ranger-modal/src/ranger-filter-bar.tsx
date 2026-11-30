@@ -1,11 +1,8 @@
 import type { JSX } from "@solidjs/web";
-import type { Accessor } from "solid-js";
 
 import { Show } from "solid-js";
 
-import type { SortKey } from "../../../ranger-modal/src";
-
-import { getItemPluralSuffix } from "../../../ranger-modal/src";
+import { getItemPluralSuffix, useRanger } from "../../../ranger-modal/src";
 import {
   InputGroup,
   InputGroupAddon,
@@ -14,28 +11,19 @@ import {
   InputGroupText,
 } from "../../input-group/src";
 import { Kbd } from "../../kbd/src";
-import { useRangerIcons } from "./ranger-icons";
-
-interface RangerFilterBarProps {
-  cycleSortKey: () => void;
-  filter: Accessor<string>;
-  /** The key that moves focus to the field, when one is bound. */
-  filterKey: string | undefined;
-  filterRef: (element: HTMLInputElement) => void;
-  markedCount: Accessor<number>;
-  setFilter: (value: string) => void;
-  setFilterFocused: (focused: boolean) => void;
-  sortKey: Accessor<SortKey>;
-  visibleCount: Accessor<number>;
-}
+import { useRangerIcons } from "./ranger-view";
 
 /** The field that narrows the active column, with the count and the sort. */
-const RangerFilterBar = (props: RangerFilterBarProps): JSX.Element => {
+const RangerFilterBar = (): JSX.Element => {
+  const ranger = useRanger();
   const icons = useRangerIcons();
+  const visibleCount = (): number => ranger.visibleCurrent().length;
+  const markedCount = (): number => ranger.markedIds().length;
   return (
     <div class="shrink-0 border-b p-2" data-part="filter">
       <InputGroup size="sm">
-        <Show when={props.filterKey}>
+        {/* The key that moves focus to the field, when one is bound */}
+        <Show when={ranger.keymap.filter}>
           {(key) => (
             <InputGroupAddon>
               <Kbd data-part="filter-prompt">{key()}</Kbd>
@@ -46,13 +34,13 @@ const RangerFilterBar = (props: RangerFilterBarProps): JSX.Element => {
           aria-label="Filter this folder"
           data-part="filter-input"
           onBlur={() => {
-            props.setFilterFocused(false);
+            ranger.setFilterFocused(false);
           }}
           onFocus={() => {
-            props.setFilterFocused(true);
+            ranger.setFilterFocused(true);
           }}
           onInput={(event) => {
-            props.setFilter(event.currentTarget.value);
+            ranger.setFilter(event.currentTarget.value);
           }}
           // Enter gives the keys back to the list and keeps the filter. It
           // stops here, or the controller would also open the selection.
@@ -64,35 +52,37 @@ const RangerFilterBar = (props: RangerFilterBarProps): JSX.Element => {
             }
           }}
           placeholder="Type to narrow this folder..."
-          ref={props.filterRef}
+          ref={(element) => {
+            ranger.elements.filter = element;
+          }}
           spellcheck={false}
-          value={props.filter()}
+          value={ranger.tab().filter}
         />
         <InputGroupAddon align="inline-end" data-part="filter-stats">
           <InputGroupText class="text-xs tabular-nums">
-            {props.visibleCount()} item
-            {getItemPluralSuffix(props.visibleCount())}
+            {visibleCount()} item
+            {getItemPluralSuffix(visibleCount())}
           </InputGroupText>
-          <Show when={props.markedCount() > 0}>
+          <Show when={markedCount() > 0}>
             <InputGroupText
               class="text-xs text-primary tabular-nums"
               data-part="filter-marked"
             >
-              {props.markedCount()} marked
+              {markedCount()} marked
             </InputGroupText>
           </Show>
           <InputGroupButton
-            aria-label={`Sort: ${props.sortKey()}`}
+            aria-label={`Sort: ${ranger.state.sortKey}`}
             data-part="filter-sort"
             onClick={() => {
-              props.cycleSortKey();
+              ranger.cycleSortKey();
             }}
             title="Change the sort order"
           >
             {/* The icon slot is named sort. It is not Array#sort. */}
             {/* oxlint-disable-next-line unicorn/no-array-sort */}
             {icons.sort()}
-            <span data-part="filter-sort-value">{props.sortKey()}</span>
+            <span data-part="filter-sort-value">{ranger.state.sortKey}</span>
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
