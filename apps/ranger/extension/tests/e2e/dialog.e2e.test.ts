@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   commands,
   TabInputWebview,
+  Uri,
   ViewColumn,
   window,
   workspace,
@@ -77,6 +78,15 @@ const browserIsMaximized = async (): Promise<boolean> => {
 };
 
 const groupCount = (): number => window.tabGroups.all.length;
+
+/** The folder the tests run in. */
+const workspaceRoot = (): Uri => {
+  const folder = workspace.workspaceFolders?.[0];
+  if (folder === undefined) {
+    throw new Error("the tests need a workspace folder");
+  }
+  return folder.uri;
+};
 
 // The two documents the tests switch between, opened in before().
 const docs: { left?: TextDocument; right?: TextDocument } = {};
@@ -167,5 +177,60 @@ describe("file browser dialog", () => {
     );
     assert.equal(groupCount(), 2);
     assert.ok(near(await firstRatio(), EVEN));
+  });
+});
+
+describe("file browser dialog, with no file open", () => {
+  before(async () => {
+    await commands.executeCommand("workbench.action.closeAllEditors");
+    assert.ok(await waitFor(() => groupCount() === 1), "groups are left over");
+  });
+
+  after(async () => {
+    await commands.executeCommand("workbench.action.closeAllEditors");
+  });
+
+  it("opens in the one empty group, with focus, and adds no group", async () => {
+    await commands.executeCommand(TOGGLE);
+
+    assert.ok(await waitFor(browserIsActive), "the browser tab is not active");
+    assert.equal(groupCount(), 1);
+    assert.deepEqual(browserTabs(), ["1"]);
+  });
+
+  it("stays in view when dismissed, as there is nothing to go back to", async () => {
+    await commands.executeCommand(TOGGLE);
+
+    assert.equal(groupCount(), 1);
+    assert.deepEqual(browserTabs(), ["1"]);
+    assert.ok(browserIsActive(), "the browser tab is not active");
+  });
+
+  it("opens again in place", async () => {
+    await commands.executeCommand(TOGGLE);
+
+    assert.ok(await waitFor(browserIsActive), "the browser tab is not active");
+    assert.equal(groupCount(), 1);
+    assert.deepEqual(browserTabs(), ["1"]);
+  });
+
+  it("opens in a group of its own again once a file is open", async () => {
+    await commands.executeCommand(TOGGLE);
+    const uri = Uri.joinPath(workspaceRoot(), "picked.txt");
+    await workspace.fs.writeFile(uri, new TextEncoder().encode("picked"));
+    await window.showTextDocument(
+      await workspace.openTextDocument(uri),
+      ViewColumn.One,
+    );
+
+    await commands.executeCommand(TOGGLE);
+
+    assert.ok(await waitFor(browserIsActive), "the browser tab is not active");
+    assert.equal(groupCount(), 2);
+    assert.deepEqual(browserTabs(), ["2"]);
+
+    await commands.executeCommand(TOGGLE);
+
+    assert.ok(await waitFor(() => groupCount() === 1), "its group stayed");
   });
 });

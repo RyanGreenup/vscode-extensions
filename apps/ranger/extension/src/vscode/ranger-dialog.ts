@@ -18,6 +18,7 @@ import {
   TabInputCustom,
   TabInputNotebook,
   TabInputText,
+  TabInputWebview,
   Uri,
   ViewColumn,
   window,
@@ -117,6 +118,27 @@ const activeFileId = (): string | undefined => {
     ? uriId(input.uri)
     : undefined;
 };
+
+// A group of the browser's own, so maximizing it shows the browser alone.
+// The new group is empty and not maximized, so the toggle maximizes it.
+// newGroupRight puts it straight after the given, active group. Name that
+// column: ViewColumn.Active can still mean the old group here.
+const newGroupAfter = async (home: ViewColumn): Promise<ViewColumn> => {
+  await commands.executeCommand("workbench.action.newGroupRight");
+  return COLUMNS[COLUMNS.indexOf(home) + 1] ?? ViewColumn.Beside;
+};
+
+// Whether no file is open: the editor area is one group that is empty, or
+// holds only the browser from an earlier opening. That group already fills
+// the editor area, so the browser opens there; a new group would only leave
+// an empty one beside it.
+const browserHasEditorArea = (): boolean =>
+  window.tabGroups.all.length === 1 &&
+  window.tabGroups.activeTabGroup.tabs.every(
+    (tab) =>
+      tab.input instanceof TabInputWebview &&
+      tab.input.viewType.endsWith(VIEW_TYPE),
+  );
 
 // A new panel in the given group, with focus. retainContextWhenHidden keeps
 // the page, and the folders it has loaded, while the panel is a background
@@ -349,13 +371,11 @@ const createRangerDialog = (options: RangerDialogOptions): RangerDialog => {
         "vscode.getEditorLayout",
       );
       state.session = { groupCount, home, layout, previous };
-      // A group of its own, so maximizing it shows the browser alone. The
-      // new group is empty and not maximized, so the toggle maximizes it.
-      // newGroupRight puts it straight after the active group. Name that
-      // column: ViewColumn.Active can still mean the old group here.
-      await commands.executeCommand("workbench.action.newGroupRight");
-      const column = COLUMNS[COLUMNS.indexOf(home) + 1] ?? ViewColumn.Beside;
-      showPanel(column, currentFileId);
+      if (browserHasEditorArea()) {
+        showPanel(home, currentFileId);
+        return;
+      }
+      showPanel(await newGroupAfter(home), currentFileId);
       await commands.executeCommand(
         "workbench.action.toggleMaximizeEditorGroup",
       );
