@@ -718,77 +718,6 @@
     }
   }
 
-  /* The `hljs-*` spans that highlight.js writes into the file preview. */
-  .hljs {
-    color: var(--foreground);
-  }
-  .hljs-comment,
-  .hljs-quote {
-    color: var(--syntax-comment);
-    font-style: italic;
-  }
-  .hljs-keyword,
-  .hljs-selector-tag,
-  .hljs-literal,
-  .hljs-built_in,
-  .hljs-doctag {
-    color: var(--syntax-keyword);
-  }
-  .hljs-string,
-  .hljs-regexp,
-  .hljs-template-tag,
-  .hljs-symbol,
-  .hljs-link {
-    color: var(--syntax-string);
-  }
-  .hljs-number,
-  .hljs-bullet {
-    color: var(--syntax-number);
-  }
-  .hljs-title,
-  .hljs-title.function_,
-  .hljs-section {
-    color: var(--syntax-function);
-  }
-  .hljs-type,
-  .hljs-title.class_,
-  .hljs-class .hljs-title {
-    color: var(--syntax-type);
-  }
-  .hljs-variable,
-  .hljs-template-variable,
-  .hljs-params,
-  .hljs-property {
-    color: var(--syntax-variable);
-  }
-  .hljs-name,
-  .hljs-selector-id,
-  .hljs-selector-class {
-    color: var(--syntax-tag);
-  }
-  .hljs-attr,
-  .hljs-attribute,
-  .hljs-selector-attr,
-  .hljs-selector-pseudo {
-    color: var(--syntax-attribute);
-  }
-  .hljs-meta,
-  .hljs-meta .hljs-keyword {
-    color: var(--syntax-meta);
-  }
-  .hljs-addition {
-    color: var(--syntax-addition);
-  }
-  .hljs-deletion {
-    color: var(--syntax-deletion);
-  }
-  .hljs-emphasis {
-    font-style: italic;
-  }
-  .hljs-strong,
-  .hljs-section {
-    font-weight: 600;
-  }
   ::selection {
     @apply bg-primary/80 text-primary-foreground;
   }
@@ -1542,4 +1471,99 @@
 
 @utility shimmer-angle-* {
   --shimmer-angle: calc(--value(integer) * 1deg);
+}
+
+/*
+ * The code of the file preview, and the `hljs-*` spans that highlight.js
+ * writes into it. These rules are outside every layer on purpose: a host
+ * page may style `code` with rules of its own (a VS Code webview gives every
+ * `code` a background, padding and its own colour and font), and an
+ * unlayered rule beats any layered one, whatever its specificity.
+ */
+:root {
+  --code-font-family: var(--font-mono);
+  --code-font-size: 12px;
+}
+[data-part="preview-code-gutter"],
+[data-part="preview-code"] pre,
+[data-part="preview-code"] code.hljs {
+  font-family: var(--code-font-family);
+  font-size: var(--code-font-size);
+  line-height: 1.6;
+  tab-size: 2;
+  white-space: pre;
+}
+[data-part="preview-code"] code.hljs {
+  display: block;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--foreground);
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-built_in,
+.hljs-doctag {
+  color: var(--syntax-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-template-tag,
+.hljs-symbol,
+.hljs-link {
+  color: var(--syntax-string);
+}
+.hljs-number,
+.hljs-bullet {
+  color: var(--syntax-number);
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  color: var(--syntax-function);
+}
+.hljs-type,
+.hljs-title.class_,
+.hljs-class .hljs-title {
+  color: var(--syntax-type);
+}
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params,
+.hljs-property {
+  color: var(--syntax-variable);
+}
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--syntax-tag);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: var(--syntax-attribute);
+}
+.hljs-meta,
+.hljs-meta .hljs-keyword {
+  color: var(--syntax-meta);
+}
+.hljs-addition {
+  color: var(--syntax-addition);
+}
+.hljs-deletion {
+  color: var(--syntax-deletion);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong,
+.hljs-section {
+  font-weight: 600;
 }

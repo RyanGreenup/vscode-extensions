@@ -25,26 +25,61 @@ interface FilePreviewProps {
 }
 
 const FileSkeleton = (): JSX.Element => (
-  <div class="flex flex-col gap-1.5" data-part="preview-code-loading">
+  <div
+    class="flex flex-col gap-2 rounded-lg border bg-card p-3"
+    data-part="preview-code-loading"
+  >
     {SKELETON_LINES.map((width) => (
       <Skeleton class={`h-3 ${width}`} />
     ))}
   </div>
 );
 
+// "1\n2\n3": one number per line, drawn in a column as tall as the code.
+const lineNumbers = (count: number): string =>
+  Array.from({ length: count }, (_, index) => index + 1).join("\n");
+
+const lineSummary = (code: HighlightedText): string => {
+  const lines = `${code.lines.toLocaleString()} ${code.lines === 1 ? "line" : "lines"}`;
+  return code.truncated ? `First ${lines}` : lines;
+};
+
+/*
+ * The figure is `w-0 min-w-full`: it takes the width of the pane without
+ * adding the width of its longest line to it, so a long line scrolls inside
+ * the code body instead of widening the whole pane.
+ */
 const HighlightedCode = (props: { code: HighlightedText }): JSX.Element => (
-  <figure class="flex flex-col gap-1.5" data-part="preview-code">
-    <pre
-      class="overflow-x-auto rounded-md border bg-background/60 p-3 font-mono text-xs/relaxed"
-      data-language={props.code.language}
+  <figure
+    class="flex w-0 min-w-full flex-col overflow-hidden rounded-lg border bg-card shadow-xs"
+    data-language={props.code.language}
+    data-part="preview-code"
+  >
+    <figcaption
+      class="flex h-7 shrink-0 items-center justify-between gap-2 border-b bg-muted/50 px-3 text-[11px] text-muted-foreground"
+      data-part="preview-code-head"
     >
-      <code class="hljs" innerHTML={props.code.html} />
-    </pre>
-    <Show when={props.code.truncated}>
-      <figcaption class={NOTICE_CLASS} data-part="preview-code-truncated">
-        Showing the start of the file
-      </figcaption>
-    </Show>
+      <span class="truncate font-medium">{props.code.label}</span>
+      <span
+        class="shrink-0 tabular-nums"
+        data-part="preview-code-lines"
+        data-truncated={props.code.truncated ? "" : undefined}
+      >
+        {lineSummary(props.code)}
+      </span>
+    </figcaption>
+    <div class="flex overflow-x-auto" data-part="preview-code-body">
+      <div
+        aria-hidden="true"
+        class="sticky left-0 shrink-0 border-r bg-card py-2.5 pr-2.5 pl-3 text-right text-muted-foreground/50 tabular-nums select-none"
+        data-part="preview-code-gutter"
+      >
+        {lineNumbers(props.code.lines)}
+      </div>
+      <pre class="m-0 flex-1 py-2.5 pr-4 pl-3">
+        <code class="hljs" innerHTML={props.code.html} />
+      </pre>
+    </div>
   </figure>
 );
 

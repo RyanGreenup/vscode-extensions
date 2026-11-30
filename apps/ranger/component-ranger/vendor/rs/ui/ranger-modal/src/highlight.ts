@@ -19,6 +19,10 @@ interface HighlightedText {
   html: string;
   /** The highlight.js language, or undefined for plain text. */
   language: string | undefined;
+  /** The display name of the language, such as "TypeScript". */
+  label: string;
+  /** How many lines the HTML holds. */
+  lines: number;
   /** Whether the text was cut to the preview limits. */
   truncated: boolean;
 }
@@ -74,6 +78,16 @@ const clip = (text: string): { text: string; truncated: boolean } => {
   return { text: clipped, truncated: clipped.length < text.length };
 };
 
+// The lines of the text. A final newline ends the last line; it does not
+// start another.
+const countLines = (text: string): number => {
+  if (text === "") {
+    return 0;
+  }
+  const breaks = text.split("\n").length - 1;
+  return text.endsWith("\n") ? breaks : breaks + 1;
+};
+
 /**
  * Tells whether text looks binary: it holds a NUL character.
  * @param text The text to test.
@@ -99,7 +113,16 @@ const highlightText = (
     language === undefined
       ? escapeHtml(clipped.text)
       : hljs.highlight(clipped.text, { ignoreIllegals: true, language }).value;
-  return { html, language, truncated: clipped.truncated };
+  return {
+    html,
+    label:
+      language === undefined
+        ? "Plain text"
+        : (hljs.getLanguage(language)?.name ?? language),
+    language,
+    lines: countLines(clipped.text),
+    truncated: clipped.truncated,
+  };
 };
 
 export {
