@@ -71,6 +71,11 @@ catalog:
   solid-js: ^2.0.4
   vite: ^8.3.8
   highlight.js: ^11.12.0
+  # Markdown parsing with source positions, used by apps/markdown-cursor-info.
+  "@types/mdast": ^4.0.4
+  mdast-util-from-markdown: ^2.1.0
+  mdast-util-gfm: ^3.1.0
+  micromark-extension-gfm: ^3.0.0
   # Schemas for packages/webview-channel protocols.
   zod: ^4.6.7
   # The design system that apps/ranger/web vendors from the nov-14 component

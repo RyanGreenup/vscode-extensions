@@ -1,0 +1,76 @@
+{
+  "name": "markdown-cursor-info",
+  "displayName": "Markdown Cursor Info",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Show the range of the markdown element under the cursor",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown"
+  ],
+  "license": "MIT",
+  "author": "Ryan Greenup <ryanxgreenup@gmail.com>",
+  "publisher": "ryangreenup",
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "package": "tsdown --minify",
+    "test": "vitest run",
+    "test:e2e": "tsdown --config tsdown.e2e.config.ts && vscode-test --config vscode-test.config.mjs",
+    "check-types": "tsgo --skipLibCheck --noEmit",
+    "format": "oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --write .",
+    "lint": "oxlint --type-aware --type-check . && oxfmt -c node_modules/@ryangreenup/oxlint-config/oxfmt.json --check .",
+    "fix": "oxlint --fix --fix-suggestions --type-aware --type-check ."
+  },
+  "dependencies": {
+    "@ryangreenup/markdown-cursor-info-lib": "workspace:*"
+  },
+  "devDependencies": {
+    "@ryangreenup/oxlint-config": "workspace:*",
+    "@ryangreenup/typescript-config": "workspace:*",
+    "@types/mocha": "catalog:",
+    "@types/node": "catalog:",
+    "@types/vscode": "catalog:",
+    "@vscode/test-cli": "catalog:",
+    "@vscode/test-electron": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "markdown-cursor-info.describeElement",
+        "title": "Describe Element Under Cursor",
+        "category": "Markdown Cursor Info"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "markdown-cursor-info.describeElement",
+        "key": "ctrl+shift+alt+i",
+        "mac": "cmd+shift+alt+i",
+        "when": "editorTextFocus && editorLangId == markdown"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "markdown-cursor-info.describeElement",
+          "when": "editorLangId == markdown"
+        }
+      ]
+    }
+  },
+  "activationEvents": [],
+  "engines": {
+    "vscode": "^1.143.0"
+  }
+}

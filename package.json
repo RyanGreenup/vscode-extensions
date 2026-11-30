@@ -22,7 +22,7 @@
     "lint": "turbo run lint",
     "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; fi",
     "test": "turbo run test",
-    "test:e2e": "turbo run test:e2e --filter=@ryangreenup/vscode-extension-template-cli --filter=vscode-extension-template-extension --filter=webview-example --filter=ranger --filter=maximized-tab"
+    "test:e2e": "turbo run test:e2e --filter=@ryangreenup/vscode-extension-template-cli --filter=vscode-extension-template-extension --filter=webview-example --filter=ranger --filter=maximized-tab --filter=markdown-cursor-info"
   },
   "devDependencies": {
     "@turbo/gen": "catalog:",
