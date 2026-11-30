@@ -18,7 +18,8 @@ import { RangerNameInput } from "./ranger-name-input";
 
 /**
  * Whether a note row shows its size and the time it was last updated.
- * Folders keep their chevron either way.
+ *
+ * This is disabled as it pushes the title out of view.
  */
 const SHOW_NOTE_META = false;
 
