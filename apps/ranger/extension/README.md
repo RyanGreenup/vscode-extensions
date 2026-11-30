@@ -6,10 +6,16 @@ a preview pane follows the selection. It is driven from the keyboard.
 
 Run **Ranger: Toggle File Browser** (`ranger.toggle`), or press `<leader> -` in
 normal mode with the extension pack's vscode-neovim keymap. The browser opens as
-a dialog: an editor tab in the active group, which grows to fill the editor
-area. Toggle again, or press Escape, to dismiss it. The layout and focus go back
-to where they were, and the page keeps running in a background tab, so the next
-toggle is instant. It reloads its folders each time it is shown again.
+a dialog: an editor tab in a new editor group of its own, which is maximized to
+fill the editor area. Toggle again, or press Escape, to dismiss it. The tab
+moves back to the group you opened it from, its own group closes, and the layout
+and focus go back to where they were. The page keeps running in that background
+tab, so the next toggle is instant. It reloads its folders each time it is shown
+again. If the dialog is open but another editor has focus, the toggle focuses
+the dialog first.
+
+Closing the dialog's group relies on `workbench.editor.closeEmptyGroups`, which
+is on by default. With it off, the emptied group stays behind, maximized.
 
 ## Keys
 
@@ -80,25 +86,19 @@ With one workspace folder, the top of the browser is that folder. With several,
 the top lists the workspace folders, and new items go inside one of them. With
 no folder open, the browser is empty.
 
-## Settings
-
-- `ranger.animationDuration` (default `0`): how long, in milliseconds, the
-  dialog takes to grow and to shrink back. `0` switches instantly; so does
-  `workbench.reduceMotion` set to `on`.
-
 ## Speed
 
 The browser should feel instant:
 
-- The panel keeps running while hidden, so a toggle after the first only reveals
-  it (about 5 ms). The first toggle creates the webview and loads the page,
-  about a quarter of a second.
+- The panel keeps running while hidden, so a toggle after the first only moves
+  it into the new group (about 5 ms). The first toggle creates the webview and
+  loads the page, about a quarter of a second.
 - The page lists a folder for every move onto one, to fill the preview. On a
   local disk the listing reads with `node:fs` (about 1 ms). Only remote and
   virtual file systems go through `workspace.fs`, which costs an RPC per entry.
   Changes always use `workspace.fs`.
-- Opening a file restores the layout and opens the file in the same group,
-  without first giving focus back to the editor that had it.
+- Opening a file restores the layout and opens the file in the group the dialog
+  was opened from, without first giving focus back to the editor that had it.
 
 ## Files
 
@@ -115,7 +115,6 @@ The browser should feel instant:
 | `src/core/toggle.ts`            | What the toggle command does next                                  |
 | `src/vscode/workspace-files.ts` | The `FileSystemPort` over `workspace.fs`                           |
 | `src/vscode/ranger-dialog.ts`   | The panel, the channel, and the dialog's open and dismiss          |
-| `src/vscode/layout.ts`          | The layout focuser, with its timing from the settings              |
 
 The messages between the extension and the page are declared once, in
 `apps/ranger/web/src/protocol.ts`, and imported here through the web package's

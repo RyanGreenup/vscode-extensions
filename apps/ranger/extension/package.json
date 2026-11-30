@@ -24,7 +24,6 @@
     "test:e2e": "tsdown --config tsdown.e2e.config.ts && vscode-test --config vscode-test.config.mjs"
   },
   "dependencies": {
-    "@ryangreenup/editor-layout": "workspace:*",
     "@ryangreenup/webview-channel": "workspace:*"
   },
   "devDependencies": {
@@ -51,18 +50,7 @@
         "title": "Toggle File Browser",
         "category": "Ranger"
       }
-    ],
-    "configuration": {
-      "title": "Ranger",
-      "properties": {
-        "ranger.animationDuration": {
-          "type": "number",
-          "default": 0,
-          "minimum": 0,
-          "description": "How long, in milliseconds, the file browser dialog takes to grow and to shrink back. 0 (the default) switches instantly."
-        }
-      }
-    }
+    ]
   },
   "engines": {
     "vscode": "^1.143.0"

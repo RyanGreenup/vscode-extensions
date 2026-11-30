@@ -614,9 +614,6 @@ importers:
 
   apps/ranger/extension:
     dependencies:
-      '@ryangreenup/editor-layout':
-        specifier: workspace:*
-        version: link:../../../packages/editor-layout
       '@ryangreenup/webview-channel':
         specifier: workspace:*
         version: link:../../../packages/webview-channel

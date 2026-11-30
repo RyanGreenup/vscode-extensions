@@ -1,9 +1,8 @@
-// The file browser as a dialog: an editor tab that, while open, fills the
-// editor area. Everything here talks to the VS Code API; the file rules live
-// in src/core, the messaging in @ryangreenup/webview-channel and the layout
-// animation in @ryangreenup/editor-layout.
+// The file browser as a dialog: an editor tab in a group of its own that,
+// while open, is maximized to fill the editor area. Everything here talks to
+// the VS Code API; the file rules live in src/core and the messaging in
+// @ryangreenup/webview-channel.
 
-import type { LayoutFocuser } from "@ryangreenup/editor-layout";
 import type { HostChannel } from "@ryangreenup/webview-channel";
 import type { TextEditor, Webview, WebviewPanel } from "vscode";
 
@@ -27,6 +26,22 @@ const VIEW_TYPE = "ranger.browser";
 
 const NONCE_BYTES = 16;
 
+// Every numbered editor column, left to right.
+const COLUMNS: readonly ViewColumn[] = [
+  ViewColumn.One,
+  ViewColumn.Two,
+  ViewColumn.Three,
+  ViewColumn.Four,
+  ViewColumn.Five,
+  ViewColumn.Six,
+  ViewColumn.Seven,
+  ViewColumn.Eight,
+  ViewColumn.Nine,
+];
+
+// How long to wait for VS Code to close the dialog's emptied group.
+const GROUP_CLOSE_TIMEOUT_MS = 1000;
+
 /** The file browser dialog, and the actions the commands run on it. */
 interface RangerDialog {
   /** Put the layout back and stop talking to the page. */
@@ -39,21 +54,18 @@ interface RangerDialogOptions {
   readonly extensionUri: Readonly<Uri>;
   /** Answers the page's file requests. */
   readonly files: PageFiles;
-  /** Grows the dialog's editor group while it is open. */
-  readonly focuser: LayoutFocuser;
 }
 
 /** One opening of the dialog, from open to dismiss. */
 interface Session {
-  /**
-   * End the session. The first call wins; later ones only wait.
-   *
-   * @param returnFocus - Give focus back to the editor that had it before.
-   * False when something else (a file being opened) takes focus next.
-   */
-  readonly dismiss: (returnFocus?: boolean) => void;
-  /** Settles once the layout is back and focus has returned. */
-  readonly done: Promise<void>;
+  /** How many editor groups there were before the dialog added its own. */
+  readonly groupCount: number;
+  /** The group the dialog was opened from. The panel goes back there. */
+  readonly home: ViewColumn;
+  /** The editor layout before the dialog opened, as vscode.getEditorLayout gave it. */
+  readonly layout: unknown;
+  /** The editor that had focus before, to give it back to. */
+  readonly previous: TextEditor | undefined;
 }
 
 const writePage = (webview: Webview, assetRoot: Uri): void => {
@@ -85,14 +97,14 @@ const returnFocus = async (previous: TextEditor | undefined): Promise<void> => {
   });
 };
 
-// A new panel in the active group, with focus. retainContextWhenHidden keeps
+// A new panel in the given group, with focus. retainContextWhenHidden keeps
 // the page, and the folders it has loaded, while the panel is a background
 // tab.
-const newPanel = (assetRoot: Uri): WebviewPanel =>
+const newPanel = (assetRoot: Uri, column: ViewColumn): WebviewPanel =>
   window.createWebviewPanel(
     VIEW_TYPE,
     "Files",
-    { preserveFocus: false, viewColumn: ViewColumn.Active },
+    { preserveFocus: false, viewColumn: column },
     {
       enableScripts: true,
       localResourceRoots: [assetRoot],
@@ -100,70 +112,9 @@ const newPanel = (assetRoot: Uri): WebviewPanel =>
     },
   );
 
-interface SessionInput {
-  readonly focuser: LayoutFocuser;
-  readonly leafIndex: number;
-  /** Called once the session is over, whether it ended well or not. */
-  readonly onEnd: () => void;
-  /** The editor to give focus back to. */
-  readonly previous: TextEditor | undefined;
-}
-
-/**
- * Start one opening of the dialog: note the layout, grow the group, and wait
- * for dismiss() to put both layout and focus back.
- *
- * @param input - The focuser, the group to grow, and where focus goes after.
- * @returns The session, and a promise that settles once the group has grown.
- */
-const startSession = (
-  input: SessionInput,
-): { readonly opened: Promise<unknown>; readonly session: Session } => {
-  const signals = new EventTarget();
-  const emit = (name: string): void => {
-    signals.dispatchEvent(new Event(name));
-  };
-  // Listen before anything can emit, so no signal is missed.
-  const opened = once(signals, "opened");
-  const dismissed = once(signals, "dismissed");
-  const ending = { returnFocus: true, started: false };
-  const done = (async (): Promise<void> => {
-    try {
-      // The layout is noted, grown, and restored once dismissed settles.
-      await input.focuser.whileFocused(input.leafIndex, async () => {
-        emit("opened");
-        await dismissed;
-      });
-      if (ending.returnFocus) {
-        await returnFocus(input.previous);
-      }
-    } catch (error: unknown) {
-      const reason = error instanceof Error ? error.message : String(error);
-      await window.showErrorMessage(`The file browser failed: ${reason}`);
-    } finally {
-      input.onEnd();
-      // Do not leave the opener waiting if growing the group failed.
-      emit("opened");
-    }
-  })();
-  return {
-    opened,
-    session: {
-      dismiss: (returnFocusTo = true) => {
-        if (!ending.started) {
-          ending.started = true;
-          ending.returnFocus = returnFocusTo;
-          emit("dismissed");
-        }
-      },
-      done,
-    },
-  };
-};
-
 /** What the dialog holds between commands. */
 interface DialogState {
-  /** Settles once the last dismissed session has put layout and focus back. */
+  /** Settles once the last dismissed session has put the panel and focus back. */
   ending: Promise<void>;
   panel: WebviewPanel | undefined;
   session: Session | undefined;
@@ -177,6 +128,74 @@ interface Wiring {
   readonly state: DialogState;
 }
 
+const showError = async (error: unknown): Promise<void> => {
+  const reason = error instanceof Error ? error.message : String(error);
+  await window.showErrorMessage(`The file browser failed: ${reason}`);
+};
+
+// Settle once there are `count` editor groups, or after the timeout.
+const groupCountReaches = async (count: number): Promise<void> => {
+  if (window.tabGroups.all.length === count) {
+    return;
+  }
+  const signals = new EventTarget();
+  const listener = window.tabGroups.onDidChangeTabGroups(() => {
+    if (window.tabGroups.all.length === count) {
+      signals.dispatchEvent(new Event("reached"));
+    }
+  });
+  try {
+    await once(signals, "reached", {
+      signal: AbortSignal.timeout(GROUP_CLOSE_TIMEOUT_MS),
+    });
+  } catch {
+    // Timed out. The caller checks the count again before it relies on it.
+  } finally {
+    listener.dispose();
+  }
+};
+
+// Put the panel back in its home group as a background tab, so the page
+// keeps running. That empties the dialog's own group, which VS Code closes
+// (workbench.editor.closeEmptyGroups); closing the maximized group ends the
+// maximized state. The group took its width from its neighbours, so the old
+// sizes are put back once it is gone.
+const leaveSession = async (
+  panel: WebviewPanel | undefined,
+  session: Session,
+  returnFocusTo: boolean,
+): Promise<void> => {
+  try {
+    panel?.reveal(session.home, true);
+    await groupCountReaches(session.groupCount);
+    // Only when the groups are the same ones, or setEditorLayout would add
+    // or remove groups.
+    if (window.tabGroups.all.length === session.groupCount) {
+      await commands.executeCommand("vscode.setEditorLayout", session.layout);
+    }
+    if (returnFocusTo) {
+      await returnFocus(session.previous);
+    }
+  } catch (error: unknown) {
+    await showError(error);
+  }
+};
+
+// End the session, if any, and settle once the last session has finished
+// ending. The page sends "open" and then "close" for one Enter, so the file
+// must open only after the panel has gone back, whichever arrives first.
+const endSession = async (
+  state: DialogState,
+  returnFocusTo = true,
+): Promise<void> => {
+  const { panel, session } = state;
+  if (session !== undefined) {
+    state.session = undefined;
+    state.ending = leaveSession(panel, session, returnFocusTo);
+  }
+  await state.ending;
+};
+
 // Take over a panel: write the page, connect the channel, and end the
 // dialog when the tab is closed.
 const adoptPanel = (wiring: Wiring, panel: WebviewPanel): WebviewPanel => {
@@ -188,25 +207,14 @@ const adoptPanel = (wiring: Wiring, panel: WebviewPanel): WebviewPanel => {
   panel.onDidDispose(() => {
     channel.detach();
     state.panel = undefined;
-    // Closing the tab ends the dialog too, so the layout goes back.
-    state.session?.dismiss();
+    // Closing the tab empties the dialog's group, so VS Code closes it and
+    // the layout goes back; only focus is left to return.
+    // oxlint-disable-next-line promise/prefer-await-to-then
+    endSession(state).catch(() => {
+      // leaveSession shows the error.
+    });
   });
   return panel;
-};
-
-// End the session, if any, and settle once the last session has finished
-// ending. The page sends "open" and then "close" for one Enter, so the file
-// must open only after focus has gone back, whichever arrives first.
-const endSession = async (
-  state: DialogState,
-  returnFocusTo = true,
-): Promise<void> => {
-  const { session } = state;
-  if (session !== undefined) {
-    session.dismiss(returnFocusTo);
-    state.ending = session.done;
-  }
-  await state.ending;
 };
 
 // Answer every request of the page, and end the dialog when it closes.
@@ -226,17 +234,19 @@ const handlePage = (
   channel.handle("rename", files.rename);
   channel.handle("open", async ({ id }) => {
     const uri = idUri(id);
+    const home = state.session?.home ?? ViewColumn.Active;
     // The file takes focus, so focus does not go back to the old editor
     // first; that would switch editors twice.
     await endSession(state, false);
     // vscode.open picks the right editor: text, image, notebook, and so on.
-    await commands.executeCommand("vscode.open", uri);
+    // It opens in the group the dialog came from.
+    await commands.executeCommand("vscode.open", uri, home);
   });
   channel.on("close", () => {
     // Nothing waits on a close; endSession reports its own failures.
     // oxlint-disable-next-line promise/prefer-await-to-then
     endSession(state).catch(() => {
-      // startSession shows the error.
+      // leaveSession shows the error.
     });
   });
 };
@@ -248,12 +258,15 @@ const handlePage = (
  * dismissed the page keeps running in a background tab, and opening it again
  * is instant. It reloads its folders each time it is opened again.
  *
- * @param options - Where the extension is installed, the file operations,
- * and the layout focuser.
+ * Opening it puts the panel in a new editor group of its own and maximizes
+ * that group. Dismissing it moves the panel back to the group it came from,
+ * which empties the new group so VS Code closes it.
+ *
+ * @param options - Where the extension is installed, and the file operations.
  * @returns The dialog.
  */
 const createRangerDialog = (options: RangerDialogOptions): RangerDialog => {
-  const { extensionUri, files, focuser } = options;
+  const { extensionUri, files } = options;
   const assetRoot = Uri.joinPath(extensionUri, "dist", "webview");
   const channel = createHostChannel(rangerProtocol);
   const state: DialogState = {
@@ -264,43 +277,52 @@ const createRangerDialog = (options: RangerDialogOptions): RangerDialog => {
 
   const wiring: Wiring = { assetRoot, channel, extensionUri, state };
 
-  // Bring the panel to the front of its group with focus, making it first.
-  const showPanel = (): WebviewPanel => {
+  // Bring the panel to the front of a group with focus, moving it there
+  // when it is in another group.
+  const showPanel = (column: ViewColumn): WebviewPanel => {
     if (state.panel !== undefined) {
-      state.panel.reveal(state.panel.viewColumn, false);
+      state.panel.reveal(column, false);
       channel.send("refresh");
       return state.panel;
     }
-    return adoptPanel(wiring, newPanel(assetRoot));
+    return adoptPanel(wiring, newPanel(assetRoot, column));
   };
 
   const open = async (): Promise<void> => {
-    // Note what had focus before the panel takes it.
+    // Note what had focus, and where, before the panel takes it.
     const previous = window.activeTextEditor;
-    // A new panel opens in the active group. Read the column now: a new
-    // panel's viewColumn is only filled in once VS Code reports back.
-    const column =
-      state.panel?.viewColumn ?? window.tabGroups.activeTabGroup.viewColumn;
-    showPanel();
-    const { opened, session } = startSession({
-      focuser,
-      leafIndex: window.tabGroups.all.findIndex(
-        (group) => group.viewColumn === column,
-      ),
-      onEnd: () => {
-        state.session = undefined;
-      },
-      previous,
-    });
-    state.session = session;
-    await opened;
+    const home = window.tabGroups.activeTabGroup.viewColumn;
+    const groupCount = window.tabGroups.all.length;
+    try {
+      const layout: unknown = await commands.executeCommand(
+        "vscode.getEditorLayout",
+      );
+      state.session = { groupCount, home, layout, previous };
+      // A group of its own, so maximizing it shows the browser alone. The
+      // new group is empty and not maximized, so the toggle maximizes it.
+      // newGroupRight puts it straight after the active group. Name that
+      // column: ViewColumn.Active can still mean the old group here.
+      await commands.executeCommand("workbench.action.newGroupRight");
+      const column = COLUMNS[COLUMNS.indexOf(home) + 1] ?? ViewColumn.Beside;
+      showPanel(column);
+      await commands.executeCommand(
+        "workbench.action.toggleMaximizeEditorGroup",
+      );
+    } catch (error: unknown) {
+      await showError(error);
+      await endSession(state);
+    }
   };
 
   handlePage(channel, files, state);
 
   return {
     dispose: () => {
-      state.session?.dismiss();
+      const { panel, session } = state;
+      if (session !== undefined) {
+        state.session = undefined;
+        panel?.reveal(session.home, true);
+      }
       channel.dispose();
     },
     toggle: async () => {
@@ -312,7 +334,7 @@ const createRangerDialog = (options: RangerDialogOptions): RangerDialog => {
       if (action === "open" || session === undefined) {
         await open();
       } else if (action === "focus") {
-        showPanel();
+        showPanel(state.panel?.viewColumn ?? ViewColumn.Active);
       } else {
         await endSession(state);
       }
